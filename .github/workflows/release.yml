@@ -1,9 +1,8 @@
 # Kestrel release workflow.
 #
-# Important: this file must live at the root of the Kestrel repository
-# (`.github/workflows/release.yml`). If you keep Kestrel in a monorepo, copy
-# this workflow to the repository's `.github/workflows/` directory and set
-# `projectPath` to the Kestrel folder (for example `webdeck`).
+# This workflow builds a signed, notarized, universal macOS release and uploads
+# the DMG, updater artifacts, and latest.json to a draft GitHub Release.
+# It runs for v* tags and can also be started manually.
 
 name: release
 
@@ -11,6 +10,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (for example v0.1.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -62,9 +66,9 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: .
-          tagName: ${{ github.ref_name }}
-          releaseName: "Kestrel ${{ github.ref_name }}"
-          releaseBody: "Kestrel ${{ github.ref_name }}. See the assets below for the DMG and updater files."
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}"
+          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. See the assets below for the DMG, updater files, and checksums."
           releaseDraft: true
           prerelease: false
           tauriScript: npm run tauri

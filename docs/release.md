@@ -8,10 +8,8 @@ The updater endpoint in `src-tauri/tauri.conf.json` currently points at:
 https://github.com/frankt2012/kestrel/releases/latest/download/latest.json
 ```
 
-If the Kestrel repository is named differently, change that URL and the
-workflow's `projectPath`/repository settings before publishing. The release
-workflow lives at `.github/workflows/release.yml` in this folder; copy it to the
-root of the Kestrel repository when the app gets its own repo.
+If the repository is renamed, change that URL too. The release workflow lives at
+`.github/workflows/release.yml` and assumes the Kestrel repository root.
 
 ## Required Apple credentials
 
@@ -49,6 +47,11 @@ cargo tauri signer generate \
 Then copy the new `.key.pub` contents into `plugins.updater.pubkey`.
 
 ## GitHub Actions secrets
+
+The workflow can also be started manually from **Actions → release →
+Run workflow**. Until the secrets below exist, a real release will fail; the
+current 0.1.0 release was built locally with an ad-hoc signature and the updater
+key.
 
 Add these repository secrets:
 

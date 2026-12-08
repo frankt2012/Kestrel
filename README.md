@@ -335,8 +335,8 @@ cargo tauri build \
   --config src-tauri/tauri.release.conf.json
 ```
 
-The release workflow is in `.github/workflows/release.yml` inside this folder.
-The updater endpoint currently targets
+The release workflow is in `.github/workflows/release.yml`. The updater
+endpoint targets
 `https://github.com/frankt2012/kestrel/releases/latest/download/latest.json`;
 change it in `src-tauri/tauri.conf.json` if the repository name differs.
 

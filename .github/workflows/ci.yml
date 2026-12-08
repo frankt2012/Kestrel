@@ -1,5 +1,4 @@
-# Kestrel CI. Copy this file to the root of the Kestrel repository when the app
-# gets its own repo, or set the working directory to `webdeck` in a monorepo.
+# Kestrel CI: frontend build, Rust formatting, clippy, and tests.
 
 name: ci
 

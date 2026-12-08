@@ -1,5 +1,7 @@
 # Kestrel 0.1.0 — first public build
 
+![Kestrel](https://raw.githubusercontent.com/frankt2012/kestrel/main/docs/screenshots/04-services.png)
+
 Kestrel is a native macOS workspace that puts Gmail, Discord, Slack, WhatsApp,
 Notion — any web app — into one quiet window. Each service runs in its own
 isolated WKWebView with a Safari-class User-Agent, so sites behave normally
@@ -9,6 +11,7 @@ without the memory cost of a separate Chromium per app.
 
 - **Kestrel_0.1.0_universal.dmg** — Apple Silicon + Intel
 - Requires **macOS 14 Sonoma or newer**
+- See **SHA256SUMS.txt** for checksums
 
 ### First launch
 

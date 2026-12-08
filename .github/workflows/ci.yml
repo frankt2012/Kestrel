@@ -23,7 +23,7 @@ jobs:
       - name: Build shell
         run: npm run build
       - name: Format
-        run: cargo fmt --check
+        run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy -p kestrel --all-targets
       - name: Test

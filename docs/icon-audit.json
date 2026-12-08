@@ -1,0 +1,3971 @@
+[
+  {
+    "name": "1Password",
+    "source": "1password",
+    "url": "https://my.1password.com/signin/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.1password.com/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "80LV",
+    "source": "80lv",
+    "url": "https://80.lv",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn.80.lv/static/80lv/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "addy.io",
+    "source": "anonaddy",
+    "url": "https://app.addy.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.addy.io/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Affine",
+    "source": "affine",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "AirDroid",
+    "source": "air-droid",
+    "url": "http://web.airdroid.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn1.airdroid.com/V3702612031613/theme/stock/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "AirMessage",
+    "source": "airmessage",
+    "url": "https://web.airmessage.org/",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/web.airmessage.org?size=32",
+    "error": null
+  },
+  {
+    "name": "Airtable",
+    "source": "airtable",
+    "url": "https://airtable.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://airtable.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Alibaba Chat",
+    "source": "alibaba-chat",
+    "url": "https://message.alibaba.com/message/messenger.htm",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://is.alicdn.com/simg/single/icon/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Amazon Web Services",
+    "source": "amazon-web-services",
+    "url": "https://aws.amazon.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://a0.awsstatic.com/libra-css/images/site/fav/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Amazon WorkMail",
+    "source": "amazon-work-mail",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Any.do",
+    "source": "anydo",
+    "url": "https://desktop.any.do/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/desktop.any.do.ico",
+    "error": null
+  },
+  {
+    "name": "Aparat",
+    "source": "aparat",
+    "url": "https://www.aparat.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.aparat.com/clover/aparat/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Asana",
+    "source": "asana",
+    "url": "https://app.asana.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://d3ki9tyy5l5ruj.cloudfront.net/obj/df5bcec7e9873dddebdd1328901c287f0f069750/asana-logo-favicon@3x.png",
+    "error": null
+  },
+  {
+    "name": "Awork",
+    "source": "awork",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Azure DevOps",
+    "source": "azure-devops",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Azure Portal",
+    "source": "azure-portal",
+    "url": "https://portal.azure.com/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=portal.azure.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Badoo",
+    "source": "badoo",
+    "url": "https://badoo.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://badoo.com/static/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Bale",
+    "source": "bale",
+    "url": "https://web.bale.ai/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.bale.ai/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Bard",
+    "source": "bard",
+    "url": "https://bard.google.com/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=bard.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Basecamp",
+    "source": "basecamp",
+    "url": "https://launchpad.37signals.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://launchpad.37signals.com/favicon-32x32.png",
+    "error": null
+  },
+  {
+    "name": "BigBlueButton",
+    "source": "bigbluebutton",
+    "url": "https://bigbluebutton.mycompany.com/",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/bigbluebutton.mycompany.com?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Binance",
+    "source": "binance",
+    "url": "https://accounts.binance.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/accounts.binance.com.ico",
+    "error": null
+  },
+  {
+    "name": "BiP",
+    "source": "bip",
+    "url": "https://web.bip.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.bip.com/favicon.png",
+    "error": null
+  },
+  {
+    "name": "BitBucket",
+    "source": "bitbucket",
+    "url": "https://bitbucket.org/dashboard/overview",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://bitbucket.org/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Bitwarden",
+    "source": "bitwarden",
+    "url": "https://vault.bitwarden.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://vault.bitwarden.com/images/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Blinkist",
+    "source": "blinkist",
+    "url": "https://www.blinkist.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.blinkist.com.ico",
+    "error": null
+  },
+  {
+    "name": "BlueBubbles",
+    "source": "BlueBubbles",
+    "url": "https://bluebubbles.app/web/#/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://bluebubbles.app/web/icons/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Bluesky",
+    "source": "bluesky",
+    "url": "https://bsky.app/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web-cdn.bsky.app/static/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Box",
+    "source": "box",
+    "url": "https://account.box.com/login",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://account.box.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Brax.Me",
+    "source": "brax.me",
+    "url": "https://brax.me",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://brax.me/img/logo-b1a.png",
+    "error": null
+  },
+  {
+    "name": "Bring!",
+    "source": "bring",
+    "url": "https://web.getbring.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.getbring.com/assets/images/Bring_Logo_32_32.png",
+    "error": null
+  },
+  {
+    "name": "Buffer",
+    "source": "buffer",
+    "url": "https://buffer.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://buffer.com/icons/favicon-32x32.png",
+    "error": null
+  },
+  {
+    "name": "Bugzilla",
+    "source": "bugzilla",
+    "url": "https://bugzilla.mozilla.org/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://bugzilla.mozilla.org/extensions/BMO/web/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Bycs-Messenger",
+    "source": "bycs-messenger",
+    "url": "https://messenger.bycs.de/#/home",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://messenger.bycs.de/vector-icons/120.de520b6.png",
+    "error": null
+  },
+  {
+    "name": "Campuswire",
+    "source": "campuswire",
+    "url": "https://campuswire.com/c",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.campuswire.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Canva",
+    "source": "canva",
+    "url": "https://canva.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://canva.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Canvas",
+    "source": "canvas",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Cara",
+    "source": "cara",
+    "url": "https://cara.app",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=cara.app&sz=64",
+    "error": null
+  },
+  {
+    "name": "Carnet (Nextcloud)",
+    "source": "nextcloud-carnet",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Chat with GPT",
+    "source": "chatwithgpt",
+    "url": "https://www.chatwithgpt.ai/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.chatwithgpt.ai/icons/favicon-astro-16.png",
+    "error": null
+  },
+  {
+    "name": "ChatGPT",
+    "source": "chatgpt",
+    "url": "https://chat.openai.com/chat",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/chat.openai.com.ico",
+    "error": null
+  },
+  {
+    "name": "ChatLLM",
+    "source": "chatllm",
+    "url": "https://apps.abacus.ai/chatllm",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.abacus.ai/chatllm/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Chatra",
+    "source": "chatra",
+    "url": "https://app.chatra.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.chatra.io/static/favicon.png",
+    "error": null
+  },
+  {
+    "name": "Chatwoot",
+    "source": "chatwoot",
+    "url": "https://app.chatwoot.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.chatwoot.com/apple-icon-57x57.png",
+    "error": null
+  },
+  {
+    "name": "Chatwork",
+    "source": "chatwork",
+    "url": "https://www.chatwork.com/login.php",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.chatwork.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Cinny",
+    "source": "cinny",
+    "url": "https://app.cinny.in",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.cinny.in/assets/favicon-5KspoOBy.ico",
+    "error": null
+  },
+  {
+    "name": "Circuit",
+    "source": "circuit",
+    "url": "https://eu.yourcircuit.com/",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/eu.yourcircuit.com?size=32",
+    "error": null
+  },
+  {
+    "name": "Cisco Spark",
+    "source": "ciscospark",
+    "url": "https://web.ciscospark.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.ciscospark.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Citrix Workspace",
+    "source": "citrix-workspace",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "claude.ai",
+    "source": "claude-ai",
+    "url": "https://claude.ai",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://claude.ai/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "ClickUp",
+    "source": "clickup",
+    "url": "https://app.clickup.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/app.clickup.com.ico",
+    "error": null
+  },
+  {
+    "name": "Cliq",
+    "source": "cliq",
+    "url": "https://www.zoho.com/cliq/login.html",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.zohowebstatic.com/sites/zweb/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Clockify",
+    "source": "clockify",
+    "url": "https://app.clockify.me/tracker",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.clockify.me/assets/favicons/apple-touch-icon.webp",
+    "error": null
+  },
+  {
+    "name": "Clockwise",
+    "source": "clockwise",
+    "url": "https://www.getclockwise.com/app/",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/www.getclockwise.com?size=32",
+    "error": null
+  },
+  {
+    "name": "Clubhouse",
+    "source": "clubhouse",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Coinbase",
+    "source": "coinbase",
+    "url": "https://www.coinbase.com/dashboard",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.coinbase.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Conceptboard",
+    "source": "conceptboard",
+    "url": "https://app.conceptboard.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.conceptboard.com/_/icons/conceptboard-app-icon_16x16.ico",
+    "error": null
+  },
+  {
+    "name": "Confluence",
+    "source": "confluence",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Crowdin",
+    "source": "crowdin",
+    "url": "https://crowdin.com/profile",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://d2gma3rgtloi6d.cloudfront.net/auth/7cb44268/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Custom Website",
+    "source": "franz-custom-website",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Daily.dev",
+    "source": "daily-dev",
+    "url": "https://app.daily.dev",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/app.daily.dev.ico",
+    "error": null
+  },
+  {
+    "name": "Daneshkar",
+    "source": "daneshkar",
+    "url": "https://www.daneshkar.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.daneshkar.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "DeckBlue",
+    "source": "deckblue",
+    "url": "https://deck.blue/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://deck.blue/icons/Icon-192.png",
+    "error": null
+  },
+  {
+    "name": "DeepAI",
+    "source": "deepai",
+    "url": "https://deepai.org/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://deepai.org/static/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "DeepL",
+    "source": "deepl",
+    "url": "https://www.deepl.com/translator",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.deepl.com/favicon.ico?favicon.2q65ixsfts1dv.ico",
+    "error": null
+  },
+  {
+    "name": "DeepSeek",
+    "source": "deepseek",
+    "url": "https://chat.deepseek.com/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=chat.deepseek.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Dev Community",
+    "source": "dev-community",
+    "url": "https://dev.to",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://media2.dev.to/dynamic/image/width=32,height=,fit=scale-down,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fuploads%2Farticles%2F8j7kvp660rqzt99zui8e.png",
+    "error": null
+  },
+  {
+    "name": "DevDocs",
+    "source": "devdocs",
+    "url": "https://devdocs.io",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://devdocs.io/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "devRant",
+    "source": "devRant",
+    "url": "https://devrant.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://devrant.com/static/devrant/img/landing/favicon32.png",
+    "error": null
+  },
+  {
+    "name": "Diagrams",
+    "source": "diagrams",
+    "url": "https://app.diagrams.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.diagrams.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Dialpad",
+    "source": "dialpad",
+    "url": "https://dialpad.com/app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://storage.googleapis.com/switch_static/favicons_2024/apple-touch-icon-57x57.png",
+    "error": null
+  },
+  {
+    "name": "Dict.cc",
+    "source": "dict-cc",
+    "url": "https://www.dict.cc/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www4.dict.cc/img/favicons/favicon4.png",
+    "error": null
+  },
+  {
+    "name": "Dingtalk",
+    "source": "dingtalk",
+    "url": "https://im.dingtalk.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://g.alicdn.com/dingding/web/0.2.6/img/oldIcon.ico",
+    "error": null
+  },
+  {
+    "name": "Discord",
+    "source": "discord",
+    "url": "https://discord.com/app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://discord.com/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Discourse",
+    "source": "discourse",
+    "url": "https://meta.discourse.org/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/meta.discourse.org.ico",
+    "error": null
+  },
+  {
+    "name": "Disqus",
+    "source": "disqus",
+    "url": "https://disqus.com/home/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://c.disquscdn.com/next/current/home/img/brand/apple-touch-icon-57x57.png",
+    "error": null
+  },
+  {
+    "name": "Divar",
+    "source": "divar",
+    "url": "https://www.divar.ir/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://s100.divarcdn.com/web-assets/publics/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Docker Hub",
+    "source": "dockerhub",
+    "url": "https://hub.docker.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://hub.docker.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Draw.io",
+    "source": "drawio",
+    "url": "https://app.diagrams.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.diagrams.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Dropbox",
+    "source": "dropbox",
+    "url": "https://www.dropbox.com/home",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cfl.dropboxstatic.com/static/metaserver/static/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "DuckDuckGo AI Chat",
+    "source": "duckduckgo-ai-chat",
+    "url": "https://duckduckgo.com/aichat",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://duckduckgo.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "e-Estekhdam",
+    "source": "eestekhdam",
+    "url": "https://www.e-estekhdam.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn.e-estekhdam.com/_nuxt/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Easy Redmine",
+    "source": "easy-redmine",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Eitaa",
+    "source": "eitaa",
+    "url": "https://web.eitaa.com/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/web.eitaa.com.ico",
+    "error": null
+  },
+  {
+    "name": "Element",
+    "source": "element",
+    "url": "https://app.element.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.element.io/vector-icons/120.570a7f9.png",
+    "error": null
+  },
+  {
+    "name": "Elevate",
+    "source": "elevate",
+    "url": "https://elevate.serverdata.net",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://elevate.serverdata.net/assets/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Elk",
+    "source": "elk",
+    "url": "https://elk.zone/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://elk.zone/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Epic Games Store",
+    "source": "epicgames",
+    "url": "https://www.epicgames.com/id/login?lang=en_US&redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Fstore%2Fen-US%2F&noHostRedirect=true",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=www.epicgames.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "EpicMail",
+    "source": "epicmail",
+    "url": "https://app.epicmail.org/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.epicmail.org/favicon.png",
+    "error": null
+  },
+  {
+    "name": "eRepublik",
+    "source": "erepublik",
+    "url": "https://erepublik.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://erepublik.com/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Evernote",
+    "source": "evernote",
+    "url": "https://www.evernote.com/Login.action",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.evernote.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Excalidraw",
+    "source": "excalidraw",
+    "url": "https://excalidraw.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://excalidraw.com/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Exploit DB",
+    "source": "exploit-db",
+    "url": "https://www.exploit-db.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.exploit-db.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Facebook",
+    "source": "facebook",
+    "url": "https://www.facebook.com/login",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.facebook.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Facebook Pages",
+    "source": "facebookpages",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Fandom",
+    "source": "fandom",
+    "url": "https://www.fandom.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.fandom.com.ico",
+    "error": null
+  },
+  {
+    "name": "FarsNews",
+    "source": "farsnews",
+    "url": "https://farsnews.ir/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://farsnews.ir/img/favicon.png",
+    "error": null
+  },
+  {
+    "name": "FastMail",
+    "source": "fastmail",
+    "url": "https://www.fastmail.com/mail/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.fastmail.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Feedbin",
+    "source": "feedbin",
+    "url": "https://feedbin.com/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://assets.feedbin.com/assets/icon-manifest-a33c2bf3f1d1b0a9cd9a766036aca9626858641052de3539f40512d715363020.png",
+    "error": null
+  },
+  {
+    "name": "Feedly",
+    "source": "feedly",
+    "url": "https://feedly.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://feedly.com/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Figma",
+    "source": "figma",
+    "url": "https://figma.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.figma.com/app/icon/2/icon-128.png",
+    "error": null
+  },
+  {
+    "name": "Firefly",
+    "source": "firefly",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Fiverr",
+    "source": "fiverr",
+    "url": "https://www.fiverr.com/inbox/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.fiverr.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Fleep",
+    "source": "fleep",
+    "url": "https://fleep.io/chat",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://fleep.io/static/assets/favicons/favicon-196x196.png?v1",
+    "error": null
+  },
+  {
+    "name": "Flipboard",
+    "source": "flipboard",
+    "url": "https://flipboard.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://s.flipboard.com/webapp/images/favicon/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Flock",
+    "source": "flock",
+    "url": "https://web.flock.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.flock.com/hash_2_2_524/client_base/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Flowdock",
+    "source": "flowdock",
+    "url": "https://www.flowdock.com/app/",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/www.flowdock.com?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "FluffyChat",
+    "source": "fluffychat",
+    "url": "https://fluffychat.im/web",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://fluffychat.im/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Fluxer",
+    "source": "fluxer-gg",
+    "url": "https://web.fluxer.app/channels/@me",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://fluxerstatic.com/web/favicon-32x32.png",
+    "error": null
+  },
+  {
+    "name": "Follow",
+    "source": "follow-is",
+    "url": "https://app.follow.is/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.follow.is/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Freshdesk",
+    "source": "freshdesk",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "FreshRSS",
+    "source": "freshrss",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Freshservice",
+    "source": "freshservice",
+    "url": "https://freshservice.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/freshservice.com.ico",
+    "error": null
+  },
+  {
+    "name": "Friendica",
+    "source": "friendica",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Furaffinity",
+    "source": "furaffinity",
+    "url": "https://www.furaffinity.net/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.furaffinity.net.ico",
+    "error": null
+  },
+  {
+    "name": "Gadu-Gadu",
+    "source": "gadugadu",
+    "url": "https://www.gg.pl",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.gg.pl/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "GamingOnLinux",
+    "source": "gaming-on-linux",
+    "url": "https://www.gamingonlinux.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.gamingonlinux.com//templates/default/images/favicons/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Gap",
+    "source": "gap",
+    "url": "https://web.gap.im/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.gap.im/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Gather",
+    "source": "gather",
+    "url": "https://app.gather.town/app",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://app.gather.town/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Gather 2.0",
+    "source": "gather-v2",
+    "url": "https://app.v2.gather.town/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.v2.gather.town/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Gettr",
+    "source": "gettr",
+    "url": "https://gettr.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn-web.gettr.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Gitea",
+    "source": "gitea",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "GitHub",
+    "source": "github",
+    "url": "https://github.com/notifications",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://github.com/fluidicon.png",
+    "error": null
+  },
+  {
+    "name": "GitLab",
+    "source": "gitlab",
+    "url": "https://gitlab.com/users/sign_in",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://gitlab.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Gitter",
+    "source": "gitter",
+    "url": "https://gitter.im",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://gitter.im/favicon-normal.ico",
+    "error": null
+  },
+  {
+    "name": "Glowing Bear",
+    "source": "glowing-bear",
+    "url": "https://www.glowing-bear.org",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.glowing-bear.org/assets/img/glowing_bear_128x128.png",
+    "error": null
+  },
+  {
+    "name": "Gmail",
+    "source": "gmail",
+    "url": "https://mail.google.com",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/gmail_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Go To Meeting",
+    "source": "gotomeeting",
+    "url": "https://app.gotomeeting.com/home.html",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/app.gotomeeting.com.ico",
+    "error": null
+  },
+  {
+    "name": "Good Reads",
+    "source": "good-reads",
+    "url": "https://www.goodreads.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.goodreads.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Google Calendar",
+    "source": "google-calendar",
+    "url": "https://calendar.google.com/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/calendar_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Chat",
+    "source": "hangouts",
+    "url": "https://mail.google.com/chat/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/gmail_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Classroom",
+    "source": "google-classroom",
+    "url": "https://classroom.google.com/u/0/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=classroom.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Contacts",
+    "source": "google-contacts",
+    "url": "https://contacts.google.com/u/0/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=contacts.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Docs",
+    "source": "google-docs",
+    "url": "https://docs.google.com/document/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/docs_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Drive",
+    "source": "google-drive",
+    "url": "https://drive.google.com/drive/my-drive",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/drive_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Duo",
+    "source": "google-duo",
+    "url": "https://duo.google.com/?web",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=duo.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Gemini",
+    "source": "google-gemini",
+    "url": "https://gemini.google.com",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=gemini.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Groups",
+    "source": "google-groups",
+    "url": "https://groups.google.com/u/0/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=groups.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Keep",
+    "source": "google-keep",
+    "url": "https://keep.google.com/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/keep_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Maps",
+    "source": "google-maps",
+    "url": "https://www.google.com/maps",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=www.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Meet",
+    "source": "google-meet",
+    "url": "https://meet.google.com/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/meet_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Messages",
+    "source": "android-messages",
+    "url": "https://messages.google.com/web/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=messages.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google News",
+    "source": "google-news",
+    "url": "https://news.google.com/u/0/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=news.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Presentation",
+    "source": "google-presentation",
+    "url": "https://docs.google.com/presentation/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/slides_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Spreadsheets",
+    "source": "google-spreadsheets",
+    "url": "https://docs.google.com/spreadsheets/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/sheets_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Google Translate",
+    "source": "google-translate",
+    "url": "https://translate.google.com/u/0/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=translate.google.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "Google Voice",
+    "source": "google-voice",
+    "url": "https://voice.google.com/u/0/",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/voice_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Gotify",
+    "source": "gotify",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "GoTo",
+    "source": "goto",
+    "url": "https://app.goto.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://app.goto.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Grammarly",
+    "source": "grammarly",
+    "url": "https://app.grammarly.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static-web.grammarly.com/cms/master/public/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Grok",
+    "source": "grok",
+    "url": "https://grok.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://grok.com/images/favicon.svg",
+    "error": null
+  },
+  {
+    "name": "GroupMe",
+    "source": "groupme",
+    "url": "https://web.groupme.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.groupme.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Guilded",
+    "source": "guilded",
+    "url": "https://www.guilded.gg/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.guilded.gg.ico",
+    "error": null
+  },
+  {
+    "name": "guru.com",
+    "source": "guru",
+    "url": "https://www.guru.com/pro/messages.aspx",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.guru.com.ico",
+    "error": null
+  },
+  {
+    "name": "Habitica",
+    "source": "habitica",
+    "url": "https://habitica.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://habitica.com/static/icons/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Hacker News",
+    "source": "hacker-news",
+    "url": "https://news.ycombinator.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://news.ycombinator.com/y18.svg",
+    "error": null
+  },
+  {
+    "name": "HackMd",
+    "source": "hackmd",
+    "url": "https://hackmd.io",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://hackmd.io/favicon.svg",
+    "error": null
+  },
+  {
+    "name": "Hangouts Chat",
+    "source": "hangoutschat",
+    "url": "https://chat.google.com",
+    "status": "ok",
+    "method": "google-product",
+    "icon": "https://www.gstatic.com/images/branding/product/1x/chat_2020q4_48dp.png",
+    "error": null
+  },
+  {
+    "name": "Harvest",
+    "source": "harvest",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Hastebin",
+    "source": "hastebin",
+    "url": "https://www.toptal.com/developers/hastebin",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.toptal.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Help Scout",
+    "source": "help-scout",
+    "url": "https://www.helpscout.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.helpscout.com/images/favicon/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Hey",
+    "source": "hey",
+    "url": "https://app.hey.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.hey.com/hey-email-32.png",
+    "error": null
+  },
+  {
+    "name": "Home Assistant",
+    "source": "home-assistant",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Hostnet",
+    "source": "hostnet",
+    "url": "https://appsuite.hostnet.nl/appsuite/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://appsuite.hostnet.nl/appsuite/v=7.10.6-67.20261203.082036/apps/themes/default/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "HubStaff",
+    "source": "hubstaff",
+    "url": "https://app.hubstaff.com/login_now",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://account-assets.hubstaff.com/aea0e3c0/favicon/favicon-521b5b5302434bea83e1aee91bedca029db84b4786fa33db3f973717359da2a1.png",
+    "error": null
+  },
+  {
+    "name": "Hugging Chat",
+    "source": "hugging-chat",
+    "url": "https://huggingface.co/chat/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://huggingface.co/chat/huggingchat/icon.svg",
+    "error": null
+  },
+  {
+    "name": "IberBox",
+    "source": "iberbox",
+    "url": "https://iberbox.com/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://iberbox.com/img/icons/ibbFavicon_32.png",
+    "error": null
+  },
+  {
+    "name": "iCloud",
+    "source": "iCloud",
+    "url": "https://www.icloud.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.icloud.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "iCloud Mail",
+    "source": "icloud-mail",
+    "url": "https://www.icloud.com/mail/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.icloud.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "iCloud Reminders",
+    "source": "icloud-reminders",
+    "url": "https://www.icloud.com/reminders",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.icloud.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "ICQ",
+    "source": "icq",
+    "url": "https://web.icq.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://icq.com/cached/img/landing/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Idobata",
+    "source": "idobata",
+    "url": "https://idobata.io",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/idobata.io.ico",
+    "error": null
+  },
+  {
+    "name": "iGap",
+    "source": "igap",
+    "url": "https://web.igap.net/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=web.igap.net&sz=64",
+    "error": null
+  },
+  {
+    "name": "Infomaniak Calendar",
+    "source": "infomaniak-calendar",
+    "url": "https://calendar.infomaniak.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://login.storage.infomaniak.com/4.47.3/assets/favicon/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Infomaniak KDrive",
+    "source": "infomaniak-kdrive",
+    "url": "https://kdrive.infomaniak.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://kdrive.infomaniak.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Infomaniak Mail",
+    "source": "infomaniak-mail",
+    "url": "https://mail.infomaniak.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://login.storage.infomaniak.com/4.47.3/assets/favicon/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Inoreader",
+    "source": "inoreader",
+    "url": "https://www.inoreader.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.inoreader.com/favicon.ico?v=8",
+    "error": null
+  },
+  {
+    "name": "Instagram",
+    "source": "instagram",
+    "url": "https://instagram.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.cdninstagram.com/rsrc.php/yr/r/rzWiSjZRxk5.webp",
+    "error": null
+  },
+  {
+    "name": "Instagram Direct Messages",
+    "source": "instagram-direct-messages",
+    "url": "https://www.instagram.com/direct/inbox/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.cdninstagram.com/rsrc.php/yr/r/rzWiSjZRxk5.webp",
+    "error": null
+  },
+  {
+    "name": "Intercom",
+    "source": "intercom",
+    "url": "https://app.intercom.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.intercomassets.com/assets/favicon-3c1e0adf.png",
+    "error": null
+  },
+  {
+    "name": "Invoice Ninja",
+    "source": "invoice-ninja",
+    "url": "https://invoicing.co/#/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://invoicing.co/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "IranEstekhdam",
+    "source": "iranestekhdam",
+    "url": "https://www.iranestekhdam.ir/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://iranestekhdam.ir/main/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "IranTalent",
+    "source": "irantalent",
+    "url": "https://www.irantalent.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.irantalent.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "IRCCloud",
+    "source": "irccloud",
+    "url": "https://www.irccloud.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.irccloud.com/static/favicon/apple-pinned-tab.svg",
+    "error": null
+  },
+  {
+    "name": "Iris Messenger",
+    "source": "iris-messenger",
+    "url": "https://iris.to",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://iris.to/favicon.svg",
+    "error": null
+  },
+  {
+    "name": "IT-Tools",
+    "source": "it-tools",
+    "url": "https://it-tools.tech",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://it-tools.tech/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Jira",
+    "source": "jira",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Jitsi Meet",
+    "source": "jitsi",
+    "url": "https://meet.jit.si/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://meet.jit.si/images/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Jobinja",
+    "source": "jobinja",
+    "url": "https://www.jobinja.ir/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=www.jobinja.ir&sz=64",
+    "error": null
+  },
+  {
+    "name": "JobVision",
+    "source": "jobvision",
+    "url": "https://www.jobvision.ir/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.jobvision.ir.ico",
+    "error": null
+  },
+  {
+    "name": "jollor",
+    "source": "jollor",
+    "url": "https://jollor.com",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/jollor.com?size=32",
+    "error": null
+  },
+  {
+    "name": "JSON Crack",
+    "source": "jsoncrack",
+    "url": "https://app.jsoncrack.com/",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/app.jsoncrack.com?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Karboom",
+    "source": "karboom",
+    "url": "https://www.karboom.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://karboom.io/images/kb/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Keeper Vault",
+    "source": "keepervault",
+    "url": "https://keepersecurity.eu/vault/#",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://keepersecurity.eu/vault/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Keybase",
+    "source": "keybase.io",
+    "url": "https://keybase.io/login",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://keybase.io/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Kimai Cloud",
+    "source": "kimaicloud",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "KiwiIRC",
+    "source": "kiwiirc",
+    "url": "https://kiwiirc.com/nextclient/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://kiwiirc.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Ko-fi",
+    "source": "ko-fi",
+    "url": "https://ko-fi.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://ko-fi.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Lark",
+    "source": "lark",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "LastPass",
+    "source": "lastpass",
+    "url": "https://lastpass.com/?ac=1&lpnorefresh=1",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://lastpass.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Le Chat by Mistral",
+    "source": "mistral",
+    "url": "https://chat.mistral.ai/chat",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/chat.mistral.ai.ico",
+    "error": null
+  },
+  {
+    "name": "Lemmy",
+    "source": "lemmy",
+    "url": "https://lemmy.ml/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/lemmy.ml.ico",
+    "error": null
+  },
+  {
+    "name": "Line Works",
+    "source": "lineworks",
+    "url": "https://talk.worksmobile.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://talk.worksmobile.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Linear",
+    "source": "linear",
+    "url": "https://linear.app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://linear.app/favicon.ico?v=2",
+    "error": null
+  },
+  {
+    "name": "LinkedIn",
+    "source": "linkedin",
+    "url": "https://www.linkedin.com/messaging",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.licdn.com/aero-v1/sc/h/akt4ae504epesldzj74dzred8",
+    "error": null
+  },
+  {
+    "name": "LobeChat",
+    "source": "lobe-chat",
+    "url": "https://lobechat.com/chat",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://lobechat.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Localazy",
+    "source": "localazy",
+    "url": "https://localazy.com/my/dashboard",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://localazy.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "LogInformant",
+    "source": "loginformant",
+    "url": "https://app.loginformant.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.loginformant.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Magic Level",
+    "source": "magic-level",
+    "url": "https://magiclevel.ml",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/magiclevel.ml?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Mailbox.org",
+    "source": "mailbox.org",
+    "url": "https://office.mailbox.org/appsuite/#!!&app=io.ox/portal",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://office.mailbox.org/appsuite/v=7.10.6-66.20260511.105717/apps/themes/default/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Mailfence",
+    "source": "mailfence",
+    "url": "https://mailfence.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://mailfence.com/c/mailfence/images/favicon/favicon.png",
+    "error": null
+  },
+  {
+    "name": "Mastodeck",
+    "source": "mastodeck",
+    "url": "https://mastodeck.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://mastodeck.com/s/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Mastodon",
+    "source": "mastodon",
+    "url": "https://mastodon.social",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://mastodon.social/packs/assets/favicon-16x16-74JBPGmr.png",
+    "error": null
+  },
+  {
+    "name": "Mattermost",
+    "source": "mattermost",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "MaX",
+    "source": "max",
+    "url": "https://web.max.ru/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.max.ru/favicon.png?v=2026",
+    "error": null
+  },
+  {
+    "name": "MDaemon Worldclient",
+    "source": "mdaemon",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Medium",
+    "source": "medium",
+    "url": "https://medium.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://medium.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Meetup",
+    "source": "meetup",
+    "url": "https://meetup.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/meetup.com.ico",
+    "error": null
+  },
+  {
+    "name": "memos",
+    "source": "memos",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Messenger",
+    "source": "messenger",
+    "url": "https://messenger.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/messenger.com.ico",
+    "error": null
+  },
+  {
+    "name": "Meta Business Suite",
+    "source": "meta-business-suite",
+    "url": "https://business.facebook.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://business.facebook.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "MeWe",
+    "source": "mewe",
+    "url": "https://mewe.com/chat",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn.mewe.com/assets/favicon-20250922.ico",
+    "error": null
+  },
+  {
+    "name": "Microsoft Kaizala",
+    "source": "kaizala",
+    "url": "https://webapp.kaiza.la",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/webapp.kaiza.la?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Microsoft Planner",
+    "source": "ms-planner",
+    "url": "https://tasks.office.com/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/tasks.office.com.ico",
+    "error": null
+  },
+  {
+    "name": "Microsoft Teams",
+    "source": "msteams",
+    "url": "https://teams.cloud.microsoft",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://teams.public.onecdn.static.microsoft/evergreen-assets/icons/microsoft_teams_logo_refresh_v2025.ico",
+    "error": null
+  },
+  {
+    "name": "Microsoft To Do",
+    "source": "mstodo",
+    "url": "https://to-do.office.com",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=to-do.office.com&sz=64",
+    "error": null
+  },
+  {
+    "name": "MightyText",
+    "source": "mightytext",
+    "url": "https://mightytext.net/web",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/mightytext.net.ico",
+    "error": null
+  },
+  {
+    "name": "Miniflux",
+    "source": "miniflux",
+    "url": "https://reader.miniflux.app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://reader.miniflux.app/icon/acf05a7660cb2061ec4c548821f004e7/icon-180.png",
+    "error": null
+  },
+  {
+    "name": "Miro",
+    "source": "miro",
+    "url": "https://miro.com/app/dashboard/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static-website.miro.com/miro-site-auth-assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "MiroTalk C2C",
+    "source": "mirotalk-c2c",
+    "url": "https://c2c.mirotalk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://c2c.mirotalk.com/images/pwa/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "MiroTalk Live Broadcast",
+    "source": "mirotalk-bro",
+    "url": "https://bro.mirotalk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://bro.mirotalk.com/assets/images/favicon.png",
+    "error": null
+  },
+  {
+    "name": "MiroTalk P2P",
+    "source": "mirotalk-p2p",
+    "url": "https://p2p.mirotalk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://p2p.mirotalk.com/images/logo.svg",
+    "error": null
+  },
+  {
+    "name": "MiroTalk SFU",
+    "source": "mirotalk-sfu",
+    "url": "https://sfu.mirotalk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://sfu.mirotalk.com/images/logo.svg",
+    "error": null
+  },
+  {
+    "name": "MiroTalk WebRTC",
+    "source": "mirotalk-webrtc",
+    "url": "https://webrtc.mirotalk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://webrtc.mirotalk.com/Images/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Misskey",
+    "source": "misskey",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Monarch Money",
+    "source": "monarch-money",
+    "url": "https://app.monarch.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.monarch.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Monday",
+    "source": "monday",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Monica HQ",
+    "source": "monicahq",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Moodle",
+    "source": "moodle",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "MySMS",
+    "source": "mysms",
+    "url": "https://app.mysms.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.mysms.com/apple-touch-icon-57x57.png",
+    "error": null
+  },
+  {
+    "name": "Navidrome",
+    "source": "navidrome",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nazdika",
+    "source": "nazdika",
+    "url": "https://app.nazdika.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.nazdika.com/assets/logo_512-Al5-i6LC.png",
+    "error": null
+  },
+  {
+    "name": "Netatmo Energy",
+    "source": "netatmo-energy",
+    "url": "https://my.netatmo.com/app/energy",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/my.netatmo.com.ico",
+    "error": null
+  },
+  {
+    "name": "Netlify",
+    "source": "netlify",
+    "url": "https://app.netlify.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.netlify.com/v3/static/favicon/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "NewsBlur",
+    "source": "NewsBlur",
+    "url": "https://newsblur.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://newsblur.com/media/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Nextcloud",
+    "source": "nextcloud",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextcloud Calendar",
+    "source": "nextcloud-calendar",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextcloud Cospend",
+    "source": "nextcloud-cospend",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextcloud Deck",
+    "source": "nextcloud-deck",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextcloud News",
+    "source": "nextcloud-news",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextcloud Talk",
+    "source": "nextcloud-talk",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextcloud Tasks",
+    "source": "nextcloud-tasks",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Nextdoor",
+    "source": "nextdoor",
+    "url": "https://nextdoor.co.uk/inbox/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://nextdoor.co.uk/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Noisli",
+    "source": "noisli",
+    "url": "https://www.noisli.com/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://about.noisli.com/assets/icons/favicon-192x192.png",
+    "error": null
+  },
+  {
+    "name": "NomadList",
+    "source": "nomadlist",
+    "url": "https://nomadlist.com/chat",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://resizeapi.com/resize-cgi/image/format=auto,fit=cover,width=64,height=64,quality=100/https://nomads.com/assets/logo-trans.png",
+    "error": null
+  },
+  {
+    "name": "Nostr",
+    "source": "nostr",
+    "url": "https://nostr.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://nostr.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Notion",
+    "source": "notion",
+    "url": "https://www.notion.so/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.notion.so/front-static/shared/logos/block-sticker.svg",
+    "error": null
+  },
+  {
+    "name": "Notion Calendar",
+    "source": "notion-calendar",
+    "url": "https://calendar.notion.so/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://calendar.notion.so/notion-calendar-favicon@2x.png",
+    "error": null
+  },
+  {
+    "name": "Notion Mail",
+    "source": "notion-mail",
+    "url": "https://mail.notion.so",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://mail.notion.so/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "ntfy",
+    "source": "ntfy",
+    "url": "https://ntfy.sh/app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://ntfy.sh/static/images/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "O'Reilly Learning",
+    "source": "oreilly-learning",
+    "url": "https://learning.oreilly.com/home-new/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://learning.oreilly.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Odoo",
+    "source": "odoo",
+    "url": "https://www.odoo.com/web/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://odoocdn.com/web/image/website/1/favicon?unique=dd95875",
+    "error": null
+  },
+  {
+    "name": "Odysee",
+    "source": "odysee",
+    "url": "https://odysee.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://odysee.com/public/favicon_128.png",
+    "error": null
+  },
+  {
+    "name": "Office 365 Outlook",
+    "source": "office365-owa",
+    "url": "https://outlook.cloud.microsoft/mail/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/outlook.cloud.microsoft.ico",
+    "error": null
+  },
+  {
+    "name": "OneDrive",
+    "source": "onedrive",
+    "url": "https://onedrive.live.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.microsoft.com/favicon.ico?v2",
+    "error": null
+  },
+  {
+    "name": "OneNote",
+    "source": "onenote",
+    "url": "https://onenote.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://res.cdn.office.net/files/fabric-cdn-prod_20251117.001/assets/brand-icons/product/svg/onenote_16x1.svg",
+    "error": null
+  },
+  {
+    "name": "Online Go",
+    "source": "online-go",
+    "url": "https://online-go.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn.online-go.com/icons/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "onMail",
+    "source": "onmail",
+    "url": "https://mail.onmail.com",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/mail.onmail.com?size=32",
+    "error": null
+  },
+  {
+    "name": "Open WebUI",
+    "source": "open-webui",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Outreach",
+    "source": "outreach",
+    "url": "https://accounts.outreach.io/users/sign_in",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://accounts.outreach.io/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "OVH Cloud",
+    "source": "OVHCloud",
+    "url": "https://www.ovh.com/auth",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.ovh.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Paperless-ngx",
+    "source": "paperless-ngx",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Parro",
+    "source": "parro",
+    "url": "https://talk.parro.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://talk.parro.com/icons/Icon-192.png",
+    "error": null
+  },
+  {
+    "name": "Pastebin",
+    "source": "pastebin",
+    "url": "https://pastebin.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://pastebin.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Patreon",
+    "source": "patreon",
+    "url": "https://www.patreon.com/login",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.patreon.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Paymo",
+    "source": "paymo",
+    "url": "https://app.paymoapp.com/auth/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.paymoapp.com/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Penpot",
+    "source": "penpot",
+    "url": "https://design.penpot.app/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://design.penpot.app/images/favicon.svg?version=2.20.0-RC4-1796145927",
+    "error": null
+  },
+  {
+    "name": "People Per Hour",
+    "source": "peopleperhour",
+    "url": "https://www.peopleperhour.com/notification/list",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.peopleperhour.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Perplexity AI",
+    "source": "perplexity",
+    "url": "https://www.perplexity.ai/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.perplexity.ai/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Phanpy",
+    "source": "phanpy",
+    "url": "https://phanpy.social/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://phanpy.social/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Photon",
+    "source": "photon",
+    "url": "https://phtn.app/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://phtn.app/img/logo-background.svg",
+    "error": null
+  },
+  {
+    "name": "Pinterest",
+    "source": "pinterest",
+    "url": "https://pinterest.com",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/pinterest.com.ico",
+    "error": null
+  },
+  {
+    "name": "Pipefy",
+    "source": "pipefy",
+    "url": "https://app.pipefy.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://pipestyle.staticpipefy.com/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "pivotal-tracker",
+    "source": "pivotal-tracker",
+    "url": "https://www.pivotaltracker.com/signin",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/www.pivotaltracker.com?size=32",
+    "error": null
+  },
+  {
+    "name": "Pixelfed",
+    "source": "pixelfed",
+    "url": "https://pixelfed.social",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://pixelfed.social/img/favicon.png",
+    "error": null
+  },
+  {
+    "name": "Pixieset",
+    "source": "pixieset",
+    "url": "https://accounts.pixieset.com/dashboard/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://accounts.pixieset.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Plan",
+    "source": "plan",
+    "url": "https://getplan.co/",
+    "status": "ok",
+    "method": "yandex",
+    "icon": "https://favicon.yandex.net/favicon/v2/getplan.co?size=32",
+    "error": null
+  },
+  {
+    "name": "PlanITPoker",
+    "source": "planitpoker",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Plek",
+    "source": "plek",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Pleroma",
+    "source": "pleroma",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Plurk",
+    "source": "plurk",
+    "url": "https://www.plurk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.plurk.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Pocket",
+    "source": "pocket",
+    "url": "https://getpocket.com/a/queue/list/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://getpocket.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "PocketCasts",
+    "source": "pocketcasts",
+    "url": "https://play.pocketcasts.com/user/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://play.pocketcasts.com/favicons/maskable-512x512.png",
+    "error": null
+  },
+  {
+    "name": "Podio",
+    "source": "podio",
+    "url": "https://podio.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.progress.com/favicon.ico?v=2",
+    "error": null
+  },
+  {
+    "name": "poe",
+    "source": "poe",
+    "url": "https://poe.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://poe.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Pomodoro Tracker",
+    "source": "pomodoro-tracker",
+    "url": "https://pomodoro-tracker.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://pomodoro-tracker.com/static/images/logo.svg",
+    "error": null
+  },
+  {
+    "name": "Portainer",
+    "source": "portainer",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Posteo",
+    "source": "posteo",
+    "url": "https://posteo.de/webmail/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://posteo.de/images/app-icons/apple-touch-icon.png?v=ee7c7158178b5cfc955530c743d6d0027d06b73f3b9ae6662e523d6f704b4cae",
+    "error": null
+  },
+  {
+    "name": "Postman",
+    "source": "postman",
+    "url": "https://web.postman.co/home",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/web.postman.co?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Primal",
+    "source": "primal",
+    "url": "https://primal.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://primal.net/public/favicon.ico?v=4",
+    "error": null
+  },
+  {
+    "name": "Product Hunt",
+    "source": "producthunt",
+    "url": "https://www.producthunt.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.producthunt.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Productive",
+    "source": "productive",
+    "url": "https://app.productive.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://assets.productive.io/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Proton Drive",
+    "source": "proton-drive",
+    "url": "https://drive.proton.me",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://drive.proton.me/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Proton Mail",
+    "source": "proton-mail",
+    "url": "https://mail.proton.me/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://mail.proton.me/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Proton Pass",
+    "source": "proton-pass",
+    "url": "https://pass.proton.me/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://pass.proton.me/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "ProtonCalendar",
+    "source": "proton-calendar",
+    "url": "https://calendar.proton.me/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://calendar.proton.me/assets/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "protonet",
+    "source": "protonet",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "PulseSMS",
+    "source": "pulse-sms",
+    "url": "https://pulsesms.app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://pulsesms.app/images/icons/ios-128x128.png",
+    "error": null
+  },
+  {
+    "name": "Purelymail",
+    "source": "purelymail",
+    "url": "https://inbox.purelymail.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://inbox.purelymail.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Pushbullet",
+    "source": "pushbullet",
+    "url": "https://www.pushbullet.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.pushbullet.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Pushover",
+    "source": "pushover",
+    "url": "https://client.pushover.net",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://client.pushover.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Quora",
+    "source": "quora",
+    "url": "https://www.quora.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.quora.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "RainLoop",
+    "source": "rainloop",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Reclaim",
+    "source": "reclaim",
+    "url": "https://app.reclaim.ai/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.reclaim.ai/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Reddit",
+    "source": "reddit",
+    "url": "https://www.reddit.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.redditstatic.com/shreddit/assets/favicon/64x64.png",
+    "error": null
+  },
+  {
+    "name": "Reddit Chat",
+    "source": "reddit-chat",
+    "url": "https://chat.reddit.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.redditstatic.com/shreddit/assets/favicon/64x64.png",
+    "error": null
+  },
+  {
+    "name": "Regex101",
+    "source": "regex101",
+    "url": "https://regex101.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://regex101.com/static/assets/icons/favicon-196.png",
+    "error": null
+  },
+  {
+    "name": "Replit",
+    "source": "replit",
+    "url": "https://replit.com/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://replit.com/public/icons/favicon-prompt-192-rebrand.png",
+    "error": null
+  },
+  {
+    "name": "Revolt",
+    "source": "revolt",
+    "url": "https://app.revolt.chat/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.revolt.chat/assets/apple-touch.87c2c012.png",
+    "error": null
+  },
+  {
+    "name": "RingCentral",
+    "source": "ring-central",
+    "url": "https://app.ringcentral.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.ringcentral.com/public/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Riseup.net",
+    "source": "riseup",
+    "url": "https://mail.riseup.net",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://mail.riseup.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Ritetag",
+    "source": "ritetag",
+    "url": "https://ritetag.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://ritekit.com/assets/img/ritetag/apple-icon-57x57.png",
+    "error": null
+  },
+  {
+    "name": "Rocket.Chat",
+    "source": "rocketchat",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Romeo",
+    "source": "romeo",
+    "url": "http://romeo.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "http://romeo.com/assets/favicons/711cd1957a9d865b45974099a6fc413e3bd323fa5fc48d9a964854ad55754ca1/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Roundcube",
+    "source": "roundcube",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Rubika",
+    "source": "rubika",
+    "url": "https://web.rubika.ir/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.rubika.ir/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Rydoo",
+    "source": "rydoo",
+    "url": "https://app.rydoo.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://app.rydoo.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "SchildiChat",
+    "source": "schildichat",
+    "url": "https://app.schildi.chat/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=app.schildi.chat&sz=64",
+    "error": null
+  },
+  {
+    "name": "Scribens",
+    "source": "scribens",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Scrumpy",
+    "source": "scrumpy",
+    "url": "https://app.scrumpy.io",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/app.scrumpy.io?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Sendtask",
+    "source": "sendtask",
+    "url": "https://app.sendtask.io/",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/app.sendtask.io?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Shad",
+    "source": "shad",
+    "url": "https://my.shad.ir/",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/my.shad.ir?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Sharezone",
+    "source": "sharezone",
+    "url": "https://web.sharezone.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.sharezone.net/icons/Icon-192.png",
+    "error": null
+  },
+  {
+    "name": "Sheypoor",
+    "source": "sheypoor",
+    "url": "https://www.sheypoor.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.sheypoor.com/favicon.ico?5ac4c229947d029e",
+    "error": null
+  },
+  {
+    "name": "SimpleLogin",
+    "source": "simplelogin",
+    "url": "https://app.simplelogin.io/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.simplelogin.io/static/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Simplenote",
+    "source": "simplenote",
+    "url": "https://app.simplenote.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.simplenote.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Skiff Mail",
+    "source": "skiff-mail",
+    "url": "https://app.skiff.com/mail/inbox",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/app.skiff.com.ico",
+    "error": null
+  },
+  {
+    "name": "Skype",
+    "source": "skype",
+    "url": "https://web.skype.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://tflteams.public.onecdn.static.microsoft/evergreen-assets/icons/microsoft_teams_logo_refresh_v2025.ico",
+    "error": null
+  },
+  {
+    "name": "Slack",
+    "source": "slack",
+    "url": "https://app.slack.com/client",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://a.slack-edge.com/9cc0056/img/icons/favicon-32.png",
+    "error": null
+  },
+  {
+    "name": "Slite",
+    "source": "slite",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Slowly",
+    "source": "slowly",
+    "url": "https://web.getslowly.com/home",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/web.getslowly.com.ico",
+    "error": null
+  },
+  {
+    "name": "SmartSheet",
+    "source": "smartsheet",
+    "url": "https://app.smartsheet.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.smartsheet.com/b/images/fav_prod2.png",
+    "error": null
+  },
+  {
+    "name": "Snapchat",
+    "source": "snapchat",
+    "url": "https://web.snapchat.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.snapchat.com/web/version/18668c99/favicon.png",
+    "error": null
+  },
+  {
+    "name": "Snapdrop",
+    "source": "snapdrop",
+    "url": "http://snapdrop.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "http://snapdrop.net/images/favicon-96x96.png",
+    "error": null
+  },
+  {
+    "name": "Sococo",
+    "source": "sococo",
+    "url": "https://app.sococo.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.sococo.com/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "SOGo",
+    "source": "sogo",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "SomToday",
+    "source": "somtoday",
+    "url": "https://inloggen.somtoday.nl",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/inloggen.somtoday.nl.ico",
+    "error": null
+  },
+  {
+    "name": "SonarQube",
+    "source": "sonarqube",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Soroush+",
+    "source": "soroushplus",
+    "url": "https://web.splus.ir/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.splus.ir/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Spectrum",
+    "source": "withspectrum",
+    "url": "https://spectrum.chat",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://github.com/fluidicon.png",
+    "error": null
+  },
+  {
+    "name": "Spike",
+    "source": "spikenow",
+    "url": "https://spikenow.com/web/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://spikenow.com/s/res/spike/logo/logo.white.gradient.circle.256.png",
+    "error": null
+  },
+  {
+    "name": "Stack Overflow",
+    "source": "stackoverflow",
+    "url": "https://stackoverflow.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://stackoverflow.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Stack Overflow Chat",
+    "source": "stackoverflow-chat",
+    "url": "https://chat.stackoverflow.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://stackoverflow.com/Content/Sites/stackoverflow/Img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "StackExchange",
+    "source": "stackexchange",
+    "url": "https://stackexchange.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn.sstatic.net/Sites/stackexchange/Img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "StandardNotes",
+    "source": "standardnotes",
+    "url": "https://app.standardnotes.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.standardnotes.com/favicon/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Statuzer",
+    "source": "statuzer",
+    "url": "https://statuzer.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://statuzer.com/icon.png",
+    "error": null
+  },
+  {
+    "name": "SteamChat",
+    "source": "steamchat",
+    "url": "https://steamcommunity.com/chat",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://steamcommunity.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Stoat",
+    "source": "stoat",
+    "url": "https://stoat.chat/app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://stoat.chat/app/assets/icon-Dt-nxoOi.ico",
+    "error": null
+  },
+  {
+    "name": "Strava",
+    "source": "strava",
+    "url": "https://www.strava.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://d3nn82uaxijpm6.cloudfront.net/apple-touch-icon-180x180.png?v=dLlWydWlG8",
+    "error": null
+  },
+  {
+    "name": "Stride",
+    "source": "stride",
+    "url": "https://app.stride.com",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/app.stride.com?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Super Productivity",
+    "source": "super-productivity",
+    "url": "https://app.super-productivity.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.super-productivity.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Superhuman",
+    "source": "superhuman",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Superlist",
+    "source": "superlist",
+    "url": "https://app.superlist.com",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/app.superlist.com?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Sympatia",
+    "source": "sympatia",
+    "url": "https://sympatia.onet.pl/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=sympatia.onet.pl&sz=64",
+    "error": null
+  },
+  {
+    "name": "Sync",
+    "source": "sync",
+    "url": "https://cp.sync.com/files/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://cp.sync.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Synology Chat",
+    "source": "synology-chat",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Taiga",
+    "source": "taiga",
+    "url": "https://tree.taiga.io",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://tree.taiga.io/v-1778772818558/images/favicon.png",
+    "error": null
+  },
+  {
+    "name": "talkspirit",
+    "source": "talkspirit",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Tawk.to",
+    "source": "tawk",
+    "url": "https://dashboard.tawk.to/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://dashboard.tawk.to/_s/assets/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Tchap",
+    "source": "tchap",
+    "url": "https://www.tchap.gouv.fr/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.tchap.gouv.fr/vector-icons/120.6eccab8.png",
+    "error": null
+  },
+  {
+    "name": "teamleader",
+    "source": "teamleader",
+    "url": "https://app.teamleader.eu/?gotologin",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://app.teamleader.eu/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Teamweek",
+    "source": "teamweek",
+    "url": "https://app.teamweek.com/",
+    "status": "failed",
+    "method": null,
+    "icon": null,
+    "error": "https://favicon.yandex.net/favicon/v2/app.teamweek.com?size=32 returned a 1x1 placeholder"
+  },
+  {
+    "name": "Teamwork Projects",
+    "source": "teamwork-projects",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "techmeme",
+    "source": "techmeme",
+    "url": "https://techmeme.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://techmeme.com/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Telegram",
+    "source": "telegram",
+    "url": "https://web.telegram.org/a/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.telegram.org/a/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Temp Mail",
+    "source": "temp-mail",
+    "url": "https://temp-mail.org/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://temp-mail.org/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "The Lounge",
+    "source": "thelounge",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Threads",
+    "source": "threads",
+    "url": "https://threads.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.cdninstagram.com/rsrc.php/yP/r/0Qa-AOmHi0c.ico",
+    "error": null
+  },
+  {
+    "name": "Threema",
+    "source": "threema",
+    "url": "https://web.threema.ch",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.threema.ch/img/favicon/apple-icon-57x57.png?v=2.6.5",
+    "error": null
+  },
+  {
+    "name": "Thundermail",
+    "source": "thundermail",
+    "url": "https://webmail.thundermail.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://webmail.thundermail.com/favicon-32.png",
+    "error": null
+  },
+  {
+    "name": "tick",
+    "source": "tick",
+    "url": "http://app.tickspot.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "http://app.tickspot.com/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "TickTick",
+    "source": "TickTick",
+    "url": "https://www.ticktick.com/#p/inbox/tasks",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://d107mjio2rjf74.cloudfront.net/web/static/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Tiktok",
+    "source": "tiktok",
+    "url": "https://tiktok.com",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://tiktok.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Tinder",
+    "source": "tinder",
+    "url": "https://tinder.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://tinder.com/static/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Tiny Tiny RSS",
+    "source": "tt-rss",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Tixio",
+    "source": "tixio",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Todoist",
+    "source": "todoist",
+    "url": "https://todoist.com/app",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://todoist.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Toggl",
+    "source": "toggl",
+    "url": "https://www.toggl.com/app/timer",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.toggl.com.ico",
+    "error": null
+  },
+  {
+    "name": "Traccar",
+    "source": "traccar",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Trakt",
+    "source": "trakt",
+    "url": "https://trakt.tv",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=trakt.tv&sz=64",
+    "error": null
+  },
+  {
+    "name": "Trello",
+    "source": "trello",
+    "url": "https://trello.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.trello.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Trilium",
+    "source": "trilium",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Truelancer",
+    "source": "truelancer",
+    "url": "https://www.truelancer.com/notifications?page=1",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.truelancer.com.ico",
+    "error": null
+  },
+  {
+    "name": "Tuta Mail",
+    "source": "tutanota",
+    "url": "https://app.tuta.com/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/app.tuta.com.ico",
+    "error": null
+  },
+  {
+    "name": "Tweetdeck",
+    "source": "tweetdeck",
+    "url": "https://tweetdeck.twitter.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://abs.twimg.com/responsive-web/client-web/icon-ios.77d25eba.png",
+    "error": null
+  },
+  {
+    "name": "Twist",
+    "source": "twist",
+    "url": "https://twistapp.com/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://twistapp.com/a/img/fav/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Twitch",
+    "source": "twitch",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Twitter DM",
+    "source": "twitter-dm",
+    "url": "https://mobile.twitter.com/messages",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://abs.twimg.com/responsive-web/client-web/icon-ios.77d25eba.png",
+    "error": null
+  },
+  {
+    "name": "Udemy",
+    "source": "udemy",
+    "url": "https://www.udemy.com/home/my-courses/learning/",
+    "status": "ok",
+    "method": "duckduckgo",
+    "icon": "https://icons.duckduckgo.com/ip3/www.udemy.com.ico",
+    "error": null
+  },
+  {
+    "name": "Unraid",
+    "source": "unraid",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "upwork",
+    "source": "upwork",
+    "url": "https://www.upwork.com/ab/notifications/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.upwork.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Virasty",
+    "source": "virasty",
+    "url": "https://virasty.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://virasty.com/img/favicon.png",
+    "error": null
+  },
+  {
+    "name": "Virgool",
+    "source": "virgool",
+    "url": "https://virgool.io/",
+    "status": "ok",
+    "method": "google-favicon",
+    "icon": "https://www.google.com/s2/favicons?domain=virgool.io&sz=64",
+    "error": null
+  },
+  {
+    "name": "Viva Engage",
+    "source": "viva-engage",
+    "url": "https://engage.cloud.microsoft",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://outlook-1.cdn.office.net/yammer/20261203001.10091568/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "VK",
+    "source": "vk",
+    "url": "https://www.vk.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.vk.com/images/icons/favicons/fav_logo.ico?8",
+    "error": null
+  },
+  {
+    "name": "Voetbal",
+    "source": "voetbal-nl",
+    "url": "https://voetbal.nl/inloggen",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://sassets.knvb.nl/sites/all/themes/voetbalnl/static/images/favicons/apple-touch-icon.png?v=Kmb4kGLg0q",
+    "error": null
+  },
+  {
+    "name": "Voxer",
+    "source": "voxer",
+    "url": "https://web.voxer.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.voxer.com/assets/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Wafrn",
+    "source": "wafrn",
+    "url": "https://app.wafrn.net",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.wafrn.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Wakapi",
+    "source": "wakapi",
+    "url": "https://wakapi.dev",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://wakapi.dev/assets/images/icon.svg",
+    "error": null
+  },
+  {
+    "name": "Wakatime",
+    "source": "wakatime",
+    "url": "https://wakatime.com/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://wakatime.com/apple-touch-icon.png",
+    "error": null
+  },
+  {
+    "name": "Wallabag",
+    "source": "wallabag",
+    "url": "https://app.wallabag.it/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.wallabag.it/img/appicon/apple-touch-icon-152.png",
+    "error": null
+  },
+  {
+    "name": "Webex Teams",
+    "source": "webex-teams",
+    "url": "https://web.webex.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://web.webex.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "WeChat",
+    "source": "wechat",
+    "url": "https://web.wechat.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://res.wx.qq.com/a/wx_fed/assets/res/NTI4MWU5.ico",
+    "error": null
+  },
+  {
+    "name": "Weekplan",
+    "source": "weekplan",
+    "url": "https://next.weekplan.net/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://next.weekplan.net/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "WhatsApp",
+    "source": "whatsapp",
+    "url": "https://web.whatsapp.com/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://web.whatsapp.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Whereby",
+    "source": "whereby",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Whimsical",
+    "source": "whimsical",
+    "url": "https://whimsical.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://whimsical.com/_next_public/favicon-32.png",
+    "error": null
+  },
+  {
+    "name": "Wikipedia",
+    "source": "wikipedia",
+    "url": "https://www.wikipedia.org/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.wikipedia.org/static/apple-touch/wikipedia.png",
+    "error": null
+  },
+  {
+    "name": "Wire",
+    "source": "wire",
+    "url": "https://app.wire.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://app.wire.com/image/favicon.ico?1.5.0-95f7b52",
+    "error": null
+  },
+  {
+    "name": "Wisgoon",
+    "source": "wisgoon",
+    "url": "https://wisgoon.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.wisgoon.com/assets/images/favicon/apple-icon-57x57.png",
+    "error": null
+  },
+  {
+    "name": "WorkFlowy",
+    "source": "workflowy",
+    "url": "https://workflowy.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://workflowy.com/favicon-32x32.png",
+    "error": null
+  },
+  {
+    "name": "Workplace",
+    "source": "workplace",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Wrike",
+    "source": "wrike",
+    "url": "https://www.wrike.com/login/",
+    "status": "ok",
+    "method": "conventional",
+    "icon": "https://www.wrike.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "X",
+    "source": "twitter",
+    "url": "https://x.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://abs.twimg.com/responsive-web/client-web/icon-ios.77d25eba.png",
+    "error": null
+  },
+  {
+    "name": "XING",
+    "source": "xing",
+    "url": "https://www.xing.com/messenger/global",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://static.xingcdn.com/crate/entrypoint-c6d4bb33/xing-favicon-j55l9ifu.ico",
+    "error": null
+  },
+  {
+    "name": "XMPP",
+    "source": "xmpp",
+    "url": "https://inverse.chat",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://inverse.chat/dist/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Yahoo Mail",
+    "source": "yahoo-mail",
+    "url": "https://mail.yahoo.com",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://s.yimg.com/cv/apiv2/default/hp/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Yandex Mail",
+    "source": "yandex-mail",
+    "url": "https://mail.yandex.ru",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://yastatic.net/s3/psf/ps-tuning/a128d6c206b66fcf3154.png",
+    "error": null
+  },
+  {
+    "name": "YouTrack",
+    "source": "youtrack",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "YouTube",
+    "source": "youtube",
+    "url": "https://youtube.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.youtube.com/s/desktop/f20cf4c8/img/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "YouTube Music",
+    "source": "youtubemusic",
+    "url": "https://music.youtube.com/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://music.youtube.com/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Zalo",
+    "source": "zalo",
+    "url": "https://chat.zalo.me/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://chat.zalo.me/favicon-96x96.v1.png",
+    "error": null
+  },
+  {
+    "name": "Zammad",
+    "source": "zammad",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Zendesk",
+    "source": "zendesk",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "ZenHub",
+    "source": "zenhub",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Zeplin",
+    "source": "zeplin",
+    "url": "https://app.zeplin.io/login",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://cdn.zeplin.io/assets/webapp/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Zimbra",
+    "source": "zimbra",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  },
+  {
+    "name": "Zoho Mail",
+    "source": "zoho",
+    "url": "https://www.zoho.com/mail/login.html",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.zohowebstatic.com/sites/zweb/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Zoho Projects",
+    "source": "zoho-projects",
+    "url": "https://projects.zoho.eu/",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://www.zohowebstatic.com/sites/zweb/images/favicon.ico",
+    "error": null
+  },
+  {
+    "name": "Zoom",
+    "source": "zoom",
+    "url": "https://app.zoom.us/wc/home",
+    "status": "ok",
+    "method": "html",
+    "icon": "https://st1.zoom.us/zoom.ico",
+    "error": null
+  },
+  {
+    "name": "Zulip",
+    "source": "zulip",
+    "url": "",
+    "status": "needs-url",
+    "method": null,
+    "icon": null,
+    "error": "catalog entry needs a team/server URL"
+  }
+]

@@ -1,0 +1,2640 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type {
+  Bounds,
+  GovernorStatus,
+  IconMode,
+  NotificationPolicy,
+  Service,
+  ServiceInput,
+  ServiceUrlEvent,
+  Settings,
+  Snapshot,
+  UaPreset,
+  UnreadPayload,
+  UpdateInfo,
+  UpdateProgress,
+} from "./types";
+import {
+  FERDIUM_TEMPLATES,
+  POPULAR_TEMPLATE_IDS,
+  type Template,
+} from "./ferdiumTemplates";
+
+/* -------------------------------------------------------------------------- */
+/* Small helpers                                                              */
+/* -------------------------------------------------------------------------- */
+
+const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => {
+  const el = document.querySelector<T>(selector);
+  if (!el) throw new Error(`Missing element: ${selector}`);
+  return el;
+};
+
+const byId = <T extends HTMLElement = HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing element: #${id}`);
+  return el as T;
+};
+
+const nextFrame = (): Promise<void> =>
+  new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+const esc = (value: string): string =>
+  value.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ??
+      char,
+  );
+
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+const initialOf = (name: string): string =>
+  Array.from(name.trim())[0]?.toUpperCase() ?? "?";
+
+const hueOf = (seed: string): number => {
+  let hash = 0;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return hash % 360;
+};
+
+const errorMessage = (error: unknown): string => {
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+  return String(error);
+};
+
+const minutesToTime = (minutes: number): string => {
+  const safe = Math.min(1439, Math.max(0, Math.round(minutes)));
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+};
+
+const timeToMinutes = (value: string, fallback: number): number => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value);
+  if (!match) return fallback;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return fallback;
+  return hours * 60 + minutes;
+};
+
+/* -------------------------------------------------------------------------- */
+/* Icons and templates                                                        */
+/* -------------------------------------------------------------------------- */
+
+const ICONS = {
+  edit: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>`,
+  sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.4A8 8 0 0 1 9.6 3.6 8 8 0 1 0 20.4 14.4Z"/></svg>`,
+  wake: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/><circle cx="12" cy="12" r="4"/></svg>`,
+  muted: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>`,
+};
+
+interface AccentPreset {
+  id: string;
+  name: string;
+  accent: string;
+  strong: string;
+  hover: string;
+  rgb: string;
+}
+
+const ACCENT_PRESETS: AccentPreset[] = [
+  { id: "blue", name: "macOS Blue", accent: "#0a84ff", strong: "#409cff", hover: "#66b1ff", rgb: "10, 132, 255" },
+  { id: "sky", name: "Light Blue", accent: "#5ac8fa", strong: "#7ad8ff", hover: "#93e2ff", rgb: "90, 200, 250" },
+  { id: "teal", name: "Teal", accent: "#64d2ff", strong: "#8ce0ff", hover: "#a6e8ff", rgb: "100, 210, 255" },
+  { id: "mint", name: "Mint", accent: "#63e6be", strong: "#8af0d0", hover: "#a6f5de", rgb: "99, 230, 190" },
+  { id: "green", name: "Green", accent: "#30d158", strong: "#5be37a", hover: "#7aea94", rgb: "48, 209, 88" },
+  { id: "amber", name: "Amber", accent: "#ffb340", strong: "#ffc76b", hover: "#ffd28a", rgb: "255, 179, 64" },
+  { id: "rose", name: "Rose", accent: "#ff6482", strong: "#ff8aa1", hover: "#ffa6b8", rgb: "255, 100, 130" },
+  { id: "violet", name: "Violet", accent: "#7d8cff", strong: "#9aa5ff", hover: "#b0baff", rgb: "125, 140, 255" },
+];
+
+/* -------------------------------------------------------------------------- */
+/* State                                                                      */
+/* -------------------------------------------------------------------------- */
+
+let state: Snapshot = {
+  services: [],
+  workspaces: [],
+  activeWorkspaceId: null,
+  ui: { sidebarWidth: 260, sidebarCollapsed: true, recentServiceIds: [] },
+  settings: {
+    autoHibernate: true,
+    idleSeconds: 1800,
+    fullBleed: false,
+    hibernateOnStartup: true,
+    suspendInBackground: false,
+    showDockBadge: true,
+    launchAtLogin: false,
+    globalDnd: false,
+    accentPreset: "blue",
+    maxLoadedInactive: 2,
+    memoryGuardEnabled: true,
+    hibernateActiveUnderPressure: false,
+    periodicIntervalSeconds: 600,
+    periodicWindowSeconds: 45,
+    periodicJitterSeconds: 120,
+    dndEnabled: false,
+    dndStartMinutes: 1320,
+    dndEndMinutes: 420,
+  },
+  activeServiceId: null,
+  activeUrl: null,
+  sleepingServiceIds: [],
+  loadedServiceIds: [],
+  unread: {},
+  icons: {},
+  error: null,
+};
+
+let editingId: string | null = null;
+let pendingDeleteId: string | null = null;
+let pendingWorkspaceDeleteId: string | null = null;
+let pendingWorkspaceRenameId: string | null = null;
+let settingsAccentBefore: string | null = null;
+let settingsAccentSelected: string | null = null;
+let pendingUpdate: UpdateInfo | null = null;
+let pendingGoogleFixId: string | null = null;
+let menuServiceId: string | null = null;
+let iconServiceId: string | null = null;
+let selectedIconMode: IconMode = "auto";
+let pendingIconFile: { base64: string; name: string; preview: string } | null = null;
+let memoryPollTimer: number | undefined;
+let booted = false;
+let quickSwitchItems: string[] = [];
+let quickSwitchSelected = 0;
+let lastBoundsKey = "";
+let boundsFrame = 0;
+let loadingId: string | null = null;
+let loadingTimer: number | undefined;
+let copiedTimer: number | undefined;
+let dragId: string | null = null;
+let dropTargetId: string | null = null;
+let dropAfter = false;
+
+/* -------------------------------------------------------------------------- */
+/* DOM references                                                             */
+/* -------------------------------------------------------------------------- */
+
+const app = byId("app");
+const topbar = $(".topbar");
+const content = byId("content");
+const serviceList = byId("service-list");
+const serviceDialog = byId<HTMLDialogElement>("service-dialog");
+const serviceForm = byId<HTMLFormElement>("service-form");
+const serviceDialogTitle = byId("service-dialog-title");
+const serviceDialogSubtitle = byId("service-dialog-subtitle");
+const serviceName = byId<HTMLInputElement>("service-name");
+const serviceUrl = byId<HTMLInputElement>("service-url");
+const googleHelp = byId("google-help");
+const googleUseSafari = byId<HTMLButtonElement>("google-use-safari");
+const serviceHibernate = byId<HTMLInputElement>("service-hibernate");
+const serviceKeepLoaded = byId<HTMLInputElement>("service-keep-loaded");
+const servicePolicy = byId<HTMLSelectElement>("service-policy");
+const servicePolicyHelp = byId("service-policy-help");
+const serviceWorkspace = byId<HTMLSelectElement>("service-workspace");
+const serviceHideToolbar = byId<HTMLInputElement>("service-hide-toolbar");
+const serviceOpenLinks = byId<HTMLInputElement>("service-open-links");
+const serviceMuted = byId<HTMLInputElement>("service-muted");
+const serviceShowDotBadge = byId<HTMLInputElement>("service-show-dot-badge");
+const serviceBadgeSelector = byId<HTMLInputElement>("service-badge-selector");
+const serviceBadgeScript = byId<HTMLTextAreaElement>("service-badge-script");
+const serviceCssEnabled = byId<HTMLInputElement>("service-css-enabled");
+const serviceCss = byId<HTMLTextAreaElement>("service-css");
+const serviceJsEnabled = byId<HTMLInputElement>("service-js-enabled");
+const serviceJs = byId<HTMLTextAreaElement>("service-js");
+const codeDetails = byId<HTMLDetailsElement>("code-details");
+const controlsDetails = byId<HTMLDetailsElement>("controls-details");
+const serviceZoom = byId<HTMLSelectElement>("service-zoom");
+const serviceSpellcheck = byId<HTMLInputElement>("service-spellcheck");
+const serviceProxy = byId<HTMLInputElement>("service-proxy");
+const serviceClearData = byId<HTMLButtonElement>("service-clear-data");
+const badgeDetails = byId<HTMLDetailsElement>("badge-details");
+const serviceLastUrl = byId("service-last-url");
+const customUaWrap = byId("custom-ua-wrap");
+const customUa = byId<HTMLTextAreaElement>("custom-ua");
+const templateWrap = byId("template-wrap");
+const templateList = byId("template-list");
+const emptyTemplates = byId("empty-templates");
+const templateSearch = byId<HTMLInputElement>("template-search");
+const templateCount = byId("template-count");
+const templateUrlHelp = byId("template-url-help");
+const formError = byId("form-error");
+const serviceSave = byId<HTMLButtonElement>("service-save");
+const confirmDialog = byId<HTMLDialogElement>("confirm-dialog");
+const confirmText = byId("confirm-text");
+const confirmTitle = byId("confirm-title");
+const confirmSubtitle = byId("confirm-subtitle");
+const confirmRemove = byId<HTMLButtonElement>("confirm-remove");
+const workspaceRenameDialog = byId<HTMLDialogElement>("workspace-rename-dialog");
+const workspaceRenameName = byId<HTMLInputElement>("workspace-rename-name");
+const workspaceRenameSave = byId<HTMLButtonElement>("workspace-rename-save");
+const errorDialog = byId<HTMLDialogElement>("error-dialog");
+const errorTitle = byId("error-title");
+const errorSubtitle = byId("error-subtitle");
+const errorText = byId("error-text");
+const noticeExternal = byId<HTMLButtonElement>("notice-external");
+const noticeFix = byId<HTMLButtonElement>("notice-fix");
+const urlPill = byId<HTMLButtonElement>("url-pill");
+const urlText = byId("url-text");
+const copyButton = byId<HTMLButtonElement>("copy-url");
+const bootOverlay = byId("boot");
+
+const sleepingState = byId("sleeping-state");
+const sleepingTitle = byId("sleeping-title");
+const sleepingText = byId("sleeping-text");
+const wakeActive = byId<HTMLButtonElement>("wake-active");
+
+const serviceMenu = byId("service-menu");
+const menuSleepLabel = byId("menu-sleep-label");
+const menuMuteLabel = byId("menu-mute-label");
+const menuToolbarLabel = byId("menu-toolbar-label");
+
+const openSettings = byId<HTMLButtonElement>("open-settings");
+const openMemory = byId<HTMLButtonElement>("open-memory");
+const openWorkspaces = byId<HTMLButtonElement>("open-workspaces");
+const workspaceCurrent = byId("workspace-current");
+const workspacesDialog = byId<HTMLDialogElement>("workspaces-dialog");
+const workspaceList = byId("workspace-list");
+const workspaceNameInput = byId<HTMLInputElement>("workspace-name");
+const workspaceCreate = byId<HTMLButtonElement>("workspace-create");
+const settingsDialog = byId<HTMLDialogElement>("settings-dialog");
+const settingsForm = byId<HTMLFormElement>("settings-form");
+const accentPresets = byId("accent-presets");
+const accentName = byId("accent-name");
+const settingAutoHibernate = byId<HTMLInputElement>("setting-auto-hibernate");
+const settingIdleSeconds = byId<HTMLSelectElement>("setting-idle-seconds");
+const settingHibernateStartup = byId<HTMLInputElement>("setting-hibernate-startup");
+const settingFullBleed = byId<HTMLInputElement>("setting-full-bleed");
+const settingMaxLoaded = byId<HTMLInputElement>("setting-max-loaded");
+const settingMemoryGuard = byId<HTMLInputElement>("setting-memory-guard");
+const settingActivePressure = byId<HTMLInputElement>("setting-active-pressure");
+const settingSuspendBackground = byId<HTMLInputElement>("setting-suspend-background");
+const settingPeriodicMinutes = byId<HTMLInputElement>("setting-periodic-minutes");
+const settingPeriodicWindow = byId<HTMLInputElement>("setting-periodic-window");
+const settingDockBadge = byId<HTMLInputElement>("setting-dock-badge");
+const settingDndEnabled = byId<HTMLInputElement>("setting-dnd-enabled");
+const settingDndStart = byId<HTMLInputElement>("setting-dnd-start");
+const settingDndEnd = byId<HTMLInputElement>("setting-dnd-end");
+const settingLaunchLogin = byId<HTMLInputElement>("setting-launch-login");
+const settingGlobalDnd = byId<HTMLInputElement>("setting-global-dnd");
+const exportConfigButton = byId<HTMLButtonElement>("export-config");
+const importConfigButton = byId<HTMLButtonElement>("import-config");
+const copyDiagnosticsButton = byId<HTMLButtonElement>("copy-diagnostics");
+const openConfigFolderButton = byId<HTMLButtonElement>("open-config-folder");
+const configTransferStatus = byId("config-transfer-status");
+const diagnosticsStatus = byId("diagnostics-status");
+const updateDialog = byId<HTMLDialogElement>("update-dialog");
+const updateSummary = byId("update-summary");
+const updateNotes = byId("update-notes");
+const updateStatus = byId("update-status");
+const installUpdateButton = byId<HTMLButtonElement>("install-update");
+const checkUpdatesButton = byId<HTMLButtonElement>("check-updates");
+const updateCheckStatus = byId("update-check-status");
+const appVersion = byId("app-version");
+const settingsSave = byId<HTMLButtonElement>("settings-save");
+const hibernateInactiveButton = byId<HTMLButtonElement>("hibernate-inactive-now");
+const hibernateStatus = byId("hibernate-status");
+
+const iconDialog = byId<HTMLDialogElement>("icon-dialog");
+const iconForm = byId<HTMLFormElement>("icon-form");
+const iconPreview = byId("icon-preview");
+const iconServiceName = byId("icon-service-name");
+const iconModeLabel = byId("icon-mode-label");
+const iconModeGrid = byId("icon-mode-grid");
+const iconUrlWrap = byId("icon-url-wrap");
+const iconUrl = byId<HTMLInputElement>("icon-url");
+const iconFileWrap = byId("icon-file-wrap");
+const iconFileInput = byId<HTMLInputElement>("icon-file");
+const iconFileButton = byId<HTMLButtonElement>("icon-file-button");
+const iconFileName = byId("icon-file-name");
+const iconError = byId("icon-error");
+const iconSave = byId<HTMLButtonElement>("icon-save");
+
+const memoryDialog = byId<HTMLDialogElement>("memory-dialog");
+const memoryAvailable = byId("memory-available");
+const memoryAvailableDetail = byId("memory-available-detail");
+const memoryLevel = byId("memory-level");
+const memoryLevelDetail = byId("memory-level-detail");
+const memoryLoaded = byId("memory-loaded");
+const memorySleeping = byId("memory-sleeping");
+const memoryLastAction = byId("memory-last-action");
+const memoryList = byId("memory-list");
+const memorySleepInactive = byId<HTMLButtonElement>("memory-sleep-inactive");
+
+const quickSwitchDialog = byId<HTMLDialogElement>("quick-switch");
+const quickSwitchInput = byId<HTMLInputElement>("quick-switch-input");
+const quickSwitchList = byId("quick-switch-list");
+
+const DIALOGS = [
+  serviceDialog,
+  confirmDialog,
+  errorDialog,
+  settingsDialog,
+  iconDialog,
+  workspacesDialog,
+  workspaceRenameDialog,
+  updateDialog,
+  memoryDialog,
+  quickSwitchDialog,
+];
+
+/**
+ * Google refuses account sign-in from embedded WKWebViews by policy, and a
+ * User-Agent override cannot reliably defeat that. We surface it clearly
+ * instead of letting users type credentials into a page Google will reject.
+ */
+const GOOGLE_ACCOUNT_HOSTS = [
+  "mail.google.com",
+  "drive.google.com",
+  "docs.google.com",
+  "calendar.google.com",
+  "photos.google.com",
+  "accounts.google.com",
+  "myaccount.google.com",
+];
+
+const googleNoticeShown = new Set<string>();
+
+/* -------------------------------------------------------------------------- */
+/* Rendering                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const SIDEBAR_RAIL_WIDTH = 56;
+const FULL_BLEED_RAIL_WIDTH = 92;
+
+function syncToolbar(): void {
+  const active = state.services.find(
+    (service) => service.id === state.activeServiceId,
+  );
+  app.classList.toggle("toolbar-hidden", active?.hideToolbar ?? false);
+}
+
+function syncFullBleed(): void {
+  app.classList.toggle("full-bleed", state.settings.fullBleed);
+}
+
+function immersionActive(): boolean {
+  const active = state.services.find(
+    (service) => service.id === state.activeServiceId,
+  );
+  return state.settings.fullBleed && Boolean(active?.hideToolbar);
+}
+
+function syncSidebarWidth(): void {
+  const railWidth = immersionActive()
+    ? FULL_BLEED_RAIL_WIDTH
+    : SIDEBAR_RAIL_WIDTH;
+  const width = state.ui.sidebarCollapsed
+    ? railWidth
+    : state.ui.sidebarWidth;
+  app.classList.toggle("sidebar-collapsed", state.ui.sidebarCollapsed);
+  app.style.setProperty("--sidebar-w", `${width}px`);
+
+  const footToggle = document.getElementById("sidebar-foot-toggle");
+  if (footToggle) {
+    const label = state.ui.sidebarCollapsed
+      ? "Expand sidebar"
+      : "Collapse sidebar";
+    footToggle.title = label;
+    footToggle.setAttribute("aria-label", label);
+    const text = footToggle.querySelector("span");
+    if (text) text.textContent = state.ui.sidebarCollapsed ? "Expand" : "Collapse";
+  }
+}
+
+function isSleeping(id: string | null | undefined): boolean {
+  return Boolean(id) && state.sleepingServiceIds.includes(id as string);
+}
+
+function isLoaded(id: string | null | undefined): boolean {
+  return Boolean(id) && state.loadedServiceIds.includes(id as string);
+}
+
+function visibleServices(): Service[] {
+  const workspace = state.activeWorkspaceId;
+  return workspace
+    ? state.services.filter((service) => service.workspaceId === workspace)
+    : state.services;
+}
+
+function unreadBadgeMarkup(serviceId: string): string {
+  // The active service is being viewed; do not badge its own icon. Other
+  // services and the Dock still surface unread state.
+  if (serviceId === state.activeServiceId) return "";
+  const unread = state.unread[serviceId];
+  if (!unread || (!unread.count && !unread.dot)) return "";
+  if (unread.count === 0 && unread.dot) {
+    const service = state.services.find((item) => item.id === serviceId);
+    if (!service?.showDotBadge) return "";
+  }
+  if (unread.count > 0) {
+    const label = unread.count > 99 ? "99+" : String(unread.count);
+    return `<span class="unread-badge" title="${label} unread">${label}</span>`;
+  }
+  return `<span class="unread-badge dot" title="Unread activity"></span>`;
+}
+
+function renderSidebar(): void {
+  const focusedId = (
+    document.activeElement as HTMLElement | null
+  )?.closest<HTMLElement>(".service-item")?.dataset.id;
+  const scrollTop = serviceList.scrollTop;
+
+  const services = visibleServices();
+  serviceList.innerHTML = services
+    .map((service, index) => {
+      const active = service.id === state.activeServiceId;
+      const sleeping = isSleeping(service.id);
+      const loaded = isLoaded(service.id);
+      const icon = state.icons[service.id];
+      const iconMarkup = icon
+        ? `<img src="${esc(icon)}" alt="" draggable="false" />`
+        : esc(initialOf(service.name));
+      const muted = service.muted
+        ? `<span class="muted-flag" title="Muted">${ICONS.muted}</span>`
+        : "";
+      const pinned = service.keepLoaded
+        ? `<span class="pin-flag" title="Pinned — never auto-hibernates">PIN</span>`
+        : "";
+      const policyMark =
+        service.notificationPolicy === "live"
+          ? `<span class="policy-dot live" title="Live policy — stays connected while hidden"></span>`
+          : service.notificationPolicy === "periodic"
+            ? `<span class="policy-dot periodic" title="Periodic policy — wakes briefly to check"></span>`
+            : "";
+      const hostMarkup = sleeping
+        ? `<span class="sleep-mark">${ICONS.sleep}</span>Sleeping`
+        : `${policyMark}${esc(hostOf(service.url))}`;
+      const sleepAction = sleeping
+        ? `<button class="mini-btn" type="button" data-action="wake" data-id="${esc(service.id)}" title="Wake ${esc(service.name)}" aria-label="Wake ${esc(service.name)}">${ICONS.wake}</button>`
+        : loaded
+          ? `<button class="mini-btn" type="button" data-action="sleep" data-id="${esc(service.id)}" title="Hibernate ${esc(service.name)}" aria-label="Hibernate ${esc(service.name)}">${ICONS.sleep}</button>`
+          : "";
+      const title = sleeping
+        ? "Sleeping — click to wake"
+        : "Drag to reorder · right-click for more";
+
+      return `
+        <div
+          class="service-item${active ? " active" : ""}${sleeping ? " sleeping" : ""}"
+          role="listitem"
+          tabindex="0"
+          draggable="true"
+          aria-current="${active ? "true" : "false"}"
+          data-id="${esc(service.id)}"
+          title="${title}"
+        >
+          <span class="service-icon-wrap">
+            <span class="service-icon${icon ? " has-icon" : ""}" style="--h:${hueOf(service.id)}">${iconMarkup}</span>
+            ${unreadBadgeMarkup(service.id)}
+          </span>
+          <span class="service-meta">
+            <span class="service-name-row">
+              <span class="service-name">${esc(service.name)}</span>
+              ${pinned}
+              ${muted}
+            </span>
+            <span class="service-host">${hostMarkup}</span>
+          </span>
+          <span class="service-tail">
+            <span class="idx">${index < 9 ? `⌘${index + 1}` : ""}</span>
+            <span class="row-actions">
+              ${sleepAction}
+              <button class="mini-btn" type="button" data-action="edit" data-id="${esc(service.id)}" title="Edit ${esc(service.name)}" aria-label="Edit ${esc(service.name)}">${ICONS.edit}</button>
+              <button class="mini-btn" type="button" data-action="delete" data-id="${esc(service.id)}" title="Remove ${esc(service.name)}" aria-label="Remove ${esc(service.name)}">${ICONS.trash}</button>
+            </span>
+          </span>
+        </div>`;
+    })
+    .join("");
+
+  byId("service-count").textContent = String(services.length);
+  byId("sidebar-empty").classList.toggle("hidden", services.length > 0);
+  serviceList.scrollTop = scrollTop;
+
+  if (focusedId) {
+    requestAnimationFrame(() => {
+      serviceList
+        .querySelector<HTMLElement>(`.service-item[data-id="${CSS.escape(focusedId)}"]`)
+        ?.focus();
+    });
+  }
+}
+
+function renderContentState(): void {
+  const active = state.services.find((service) => service.id === state.activeServiceId);
+  const sleeping = isSleeping(state.activeServiceId);
+  const noServices = visibleServices().length === 0;
+
+  byId("empty-state").classList.toggle("hidden", !noServices);
+  sleepingState.classList.toggle("hidden", !sleeping);
+
+  if (sleeping && active) {
+    sleepingTitle.textContent = `${active.name} is sleeping`;
+    sleepingText.textContent =
+      "Kestrel unloaded this WebKit view to free memory. Wake it to reload the service — its cookies and profile are kept.";
+    wakeActive.disabled = false;
+  } else {
+    wakeActive.disabled = true;
+  }
+}
+
+function renderTopbar(): void {
+  const active = state.services.find((service) => service.id === state.activeServiceId);
+  const sleeping = isSleeping(state.activeServiceId);
+  const url = state.activeUrl ?? active?.url ?? "";
+
+  urlText.textContent = url || "No service selected";
+  urlText.title = url;
+  document.title = active ? `${active.name} — Kestrel` : "Kestrel";
+
+  const navDisabled = !active || sleeping;
+  for (const selector of [
+    "#nav-back",
+    "#nav-forward",
+    "#nav-reload",
+    "#nav-home",
+  ]) {
+    ($(selector) as HTMLButtonElement).disabled = navDisabled;
+  }
+
+  for (const selector of ["#url-pill", "#copy-url", "#open-external"]) {
+    ($(selector) as HTMLButtonElement).disabled = !active;
+  }
+
+  renderContentState();
+  updateLoading();
+}
+
+function updateLoading(): void {
+  const visible = Boolean(loadingId) && loadingId === state.activeServiceId;
+  topbar.classList.toggle("loading", visible);
+}
+
+function markLoading(id: string | null): void {
+  const changed = loadingId !== id;
+  loadingId = id;
+  updateLoading();
+
+  // Do not let repeated "load started" events (redirect chains) keep the
+  // spinner alive forever; the timer is per loading session, not per event.
+  if (!changed) return;
+  window.clearTimeout(loadingTimer);
+  if (id) {
+    loadingTimer = window.setTimeout(() => {
+      if (loadingId === id) {
+        loadingId = null;
+        updateLoading();
+      }
+    }, 12000);
+  }
+}
+
+function accentPreset(id: string | null | undefined): AccentPreset {
+  return ACCENT_PRESETS.find((preset) => preset.id === id) ?? ACCENT_PRESETS[0];
+}
+
+function applyAccent(id: string | null | undefined): void {
+  const preset = accentPreset(id);
+  const root = document.documentElement;
+  root.style.setProperty("--accent", preset.accent);
+  root.style.setProperty("--accent-strong", preset.strong);
+  root.style.setProperty("--accent-hover", preset.hover);
+  root.style.setProperty("--accent-rgb", preset.rgb);
+  root.style.setProperty("--accent-soft", `rgba(${preset.rgb}, 0.14)`);
+}
+
+function renderAccentPresets(selected: string): void {
+  accentName.textContent = accentPreset(selected).name;
+  accentPresets.innerHTML = ACCENT_PRESETS.map(
+    (preset) => `<button
+      type="button"
+      class="accent-swatch"
+      data-accent="${esc(preset.id)}"
+      style="--swatch:${preset.accent}"
+      role="radio"
+      aria-checked="${preset.id === selected ? "true" : "false"}"
+      aria-label="${esc(preset.name)}"
+      title="${esc(preset.name)}"
+    ><span class="accent-swatch-check" aria-hidden="true">✓</span></button>`,
+  ).join("");
+}
+
+function showUpdateDialog(info: UpdateInfo): void {
+  pendingUpdate = info;
+  updateSummary.textContent = `Kestrel ${info.version} is available. You are running ${info.currentVersion}.`;
+  const notes = info.body?.trim() ?? "";
+  updateNotes.textContent = notes;
+  updateNotes.classList.toggle("hidden", !notes);
+  updateStatus.textContent = "";
+  installUpdateButton.disabled = false;
+  installUpdateButton.textContent = "Install update";
+  updateDialog.showModal();
+  syncOverlay();
+}
+
+async function checkForUpdates(manual = false): Promise<void> {
+  if (manual) updateCheckStatus.textContent = "Checking for updates…";
+  try {
+    const info = await invoke<UpdateInfo | null>("check_for_update");
+    if (info) {
+      pendingUpdate = info;
+      if (manual) updateCheckStatus.textContent = `Version ${info.version} is available.`;
+      if (manual || !DIALOGS.some((dialog) => dialog.open && dialog !== updateDialog)) {
+        showUpdateDialog(info);
+      }
+    } else {
+      pendingUpdate = null;
+      if (manual) updateCheckStatus.textContent = "Kestrel is up to date.";
+    }
+  } catch (error) {
+    if (manual) {
+      updateCheckStatus.textContent = "";
+      showError(errorMessage(error));
+    } else {
+      console.warn("Could not check for updates", error);
+    }
+  }
+}
+
+async function installUpdate(): Promise<void> {
+  if (!pendingUpdate) return;
+  installUpdateButton.disabled = true;
+  installUpdateButton.textContent = "Downloading…";
+  updateStatus.textContent = "Preparing update…";
+  try {
+    await invoke("install_update");
+  } catch (error) {
+    installUpdateButton.disabled = false;
+    installUpdateButton.textContent = "Install update";
+    updateStatus.textContent = "";
+    showError(errorMessage(error));
+  }
+}
+
+function applySnapshot(snapshot: Snapshot): void {
+  state = { ...snapshot, error: null };
+  if (!settingsDialog.open) {
+    applyAccent(state.settings.accentPreset);
+  }
+
+  syncFullBleed();
+  syncSidebarWidth();
+  renderWorkspaceUi();
+  syncToolbar();
+  renderSidebar();
+  renderTopbar();
+  if (quickSwitchDialog.open) renderQuickSwitch();
+
+  if (menuServiceId && !state.services.some((service) => service.id === menuServiceId)) {
+    closeServiceMenu(true);
+  }
+  if (iconDialog.open) renderIconPreview();
+
+  if (snapshot.error) showError(snapshot.error);
+  scheduleBounds();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Bounds + window chrome                                                     */
+/* -------------------------------------------------------------------------- */
+
+function currentBounds(): Bounds {
+  const rect = content.getBoundingClientRect();
+  // Pass the fractional rect through; rounding here can leave a 1px seam or
+  // overlap between the shell pane and the native child WebView on Retina.
+  return {
+    x: Math.max(0, rect.left),
+    y: Math.max(0, rect.top),
+    width: Math.max(1, rect.width),
+    height: Math.max(1, rect.height),
+  };
+}
+
+const boundsKey = (bounds: Bounds): string =>
+  `${bounds.x},${bounds.y},${bounds.width},${bounds.height}`;
+
+function scheduleBounds(): void {
+  if (!booted || boundsFrame) return;
+
+  boundsFrame = requestAnimationFrame(() => {
+    boundsFrame = 0;
+    const bounds = currentBounds();
+    const key = boundsKey(bounds);
+    if (key === lastBoundsKey) return;
+    lastBoundsKey = key;
+    void invoke("set_bounds", { bounds }).catch((error) => {
+      console.warn("Could not update webview bounds", error);
+    });
+  });
+}
+
+async function toggleSidebar(): Promise<void> {
+  state.ui.sidebarCollapsed = !state.ui.sidebarCollapsed;
+  syncSidebarWidth();
+  scheduleBounds();
+
+  try {
+    await invoke("set_sidebar", {
+      width: Math.round(state.ui.sidebarWidth),
+      collapsed: state.ui.sidebarCollapsed,
+    });
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+  // The CSS width transition can outlive the first ResizeObserver callback.
+  window.setTimeout(scheduleBounds, 200);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dialogs + webview overlay                                                  */
+/* -------------------------------------------------------------------------- */
+
+function syncOverlay(): void {
+  const hidden =
+    DIALOGS.some((dialog) => dialog.open) ||
+    !serviceMenu.classList.contains("hidden");
+  void invoke("set_overlay_hidden", { hidden }).catch((error) => {
+    console.warn("Could not toggle webview overlay", error);
+  });
+}
+
+function showError(message: string): void {
+  const text = message.trim();
+  if (!text) return;
+  errorTitle.textContent = "Something went wrong";
+  errorSubtitle.textContent = "The rest of Kestrel keeps running.";
+  errorText.textContent = text;
+  noticeExternal.classList.add("hidden");
+  noticeFix.classList.add("hidden");
+  if (!errorDialog.open) errorDialog.showModal();
+  syncOverlay();
+}
+
+function showNotice(
+  title: string,
+  message: string,
+  offerExternal = false,
+  offerFix = false,
+): void {
+  const text = message.trim();
+  if (!text) return;
+  errorTitle.textContent = title;
+  errorSubtitle.textContent = offerFix
+    ? "Fix it here, without leaving Kestrel."
+    : offerExternal
+      ? "This is Google's embedded-browser policy."
+      : "A note from Kestrel.";
+  errorText.textContent = text;
+  noticeExternal.classList.toggle("hidden", !offerExternal);
+  noticeFix.classList.toggle("hidden", !offerFix);
+  if (!errorDialog.open) errorDialog.showModal();
+  syncOverlay();
+}
+
+function isGoogleAccountUrl(raw: string): boolean {
+  try {
+    const candidate = raw.includes("://") ? raw : `https://${raw}`;
+    const host = new URL(candidate).hostname.toLowerCase();
+    return GOOGLE_ACCOUNT_HOSTS.some(
+      (known) => host === known || host.endsWith(`.${known}`),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function updateGoogleHelp(): void {
+  const google = isGoogleAccountUrl(serviceUrl.value);
+  googleHelp.classList.toggle("hidden", !google);
+
+  // Default WebKit is guaranteed to fail Google's account check; move it to
+  // Safari as soon as we recognize a Google account host. Explicit Chrome or
+  // Custom choices are left alone (the warning and one-click fix handle them).
+  if (google && selectedPreset() === "default") {
+    setPreset("safari");
+  }
+}
+
+function maybeGoogleAccountNotice(id: string, url: string): void {
+  if (googleNoticeShown.has(id)) return;
+
+  const service = state.services.find((item) => item.id === id);
+  if (!service) return;
+  // Safari (or a custom agent the user deliberately chose) is not the
+  // Chrome/Default combination Google rejects.
+  if (service.uaPreset === "safari" || service.uaPreset === "custom") return;
+
+  let host = "";
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return;
+  }
+  if (host !== "accounts.google.com") return;
+
+  googleNoticeShown.add(id);
+  pendingGoogleFixId = id;
+  showNotice(
+    "Use Safari for Google sign-in",
+    "Google rejects the Chrome and Default WKWebView User-Agents for account sign-in — that's the “browser or app may not be secure” page. Safari is accepted by Google's browser check. Switch this service to the Safari macOS preset; its cookies and profile are kept.",
+    true,
+    true,
+  );
+}
+
+async function switchActiveServiceToSafari(): Promise<void> {
+  const id = pendingGoogleFixId ?? state.activeServiceId;
+  const service = state.services.find((item) => item.id === id);
+  if (!service) return;
+
+  noticeFix.disabled = true;
+  noticeFix.textContent = "Switching…";
+  try {
+    const input: ServiceInput = {
+      id: service.id,
+      workspaceId: service.workspaceId,
+      name: service.name,
+      url: service.url,
+      uaPreset: "safari",
+      customUserAgent: "",
+      hibernateEnabled: service.hibernateEnabled,
+      keepLoaded: service.keepLoaded,
+      notificationPolicy: service.notificationPolicy,
+      hideToolbar: service.hideToolbar,
+      openLinksExternally: service.openLinksExternally,
+      muted: service.muted,
+      showDotBadge: service.showDotBadge,
+      badgeSelector: service.badgeSelector,
+      badgeScript: service.badgeScript,
+      customCss: service.customCss,
+      customCssEnabled: service.customCssEnabled,
+      customJs: service.customJs,
+      customJsEnabled: service.customJsEnabled,
+      zoomLevel: service.zoomLevel,
+      spellcheckEnabled: service.spellcheckEnabled,
+      proxyUrl: service.proxyUrl,
+    };
+    const snapshot = await invoke<Snapshot>("save_service", { input });
+    pendingGoogleFixId = null;
+    errorDialog.close();
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  } finally {
+    noticeFix.disabled = false;
+    noticeFix.textContent = "Switch to Safari macOS";
+  }
+}
+
+function setFormError(message: string | null): void {
+  if (!message) {
+    formError.textContent = "";
+    formError.classList.add("hidden");
+    return;
+  }
+  formError.textContent = message;
+  formError.classList.remove("hidden");
+}
+
+function selectedPreset(): UaPreset {
+  const checked = serviceForm.querySelector<HTMLInputElement>(
+    'input[name="uaPreset"]:checked',
+  );
+  return (checked?.value ?? "default") as UaPreset;
+}
+
+function setPreset(preset: UaPreset): void {
+  serviceForm
+    .querySelectorAll<HTMLInputElement>('input[name="uaPreset"]')
+    .forEach((input) => {
+      input.checked = input.value === preset;
+    });
+  toggleCustomUa();
+}
+
+function toggleCustomUa(): void {
+  customUaWrap.classList.toggle("hidden", selectedPreset() !== "custom");
+}
+
+const POLICY_HELP: Record<NotificationPolicy, string> = {
+  manual:
+    "Sleeps when inactive and checks nothing until you open it. Badges freeze while asleep.",
+  periodic:
+    "Sleeps, then wakes briefly on a staggered interval to refresh badges/notifications. Notifications are delayed by up to the interval.",
+  live:
+    "Keeps WebKit running while hidden so the page can receive WebSocket messages and update badges. Uses the most memory; pin it if it should never idle-hibernate.",
+};
+
+function selectedNotificationPolicy(): NotificationPolicy {
+  return (servicePolicy.value || "manual") as NotificationPolicy;
+}
+
+function updatePolicyHelp(): void {
+  const policy = selectedNotificationPolicy();
+  const notes = [POLICY_HELP[policy]];
+  if (serviceKeepLoaded.checked) {
+    notes.push("Pinned: never auto-hibernates except under critical memory pressure.");
+  }
+  if (!serviceHibernate.checked) {
+    notes.push("Automatic hibernation is off for this service.");
+  }
+  servicePolicyHelp.textContent = notes.join(" ");
+}
+
+function openServiceDialog(service?: Service, template?: Template): void {
+  editingId = service?.id ?? null;
+  serviceForm.reset();
+  setFormError(null);
+
+  serviceName.value = service?.name ?? template?.name ?? "";
+  serviceWorkspace.innerHTML = state.workspaces
+    .map(
+      (workspace) =>
+        `<option value="${esc(workspace.id)}">${esc(workspace.name)}</option>`,
+    )
+    .join("");
+  serviceWorkspace.value =
+    service?.workspaceId ??
+    state.activeWorkspaceId ??
+    state.workspaces[0]?.id ??
+    "";
+  serviceUrl.value = service?.url ?? template?.url ?? "";
+  serviceUrl.placeholder = template?.urlHint || "https://web.whatsapp.com";
+  templateUrlHelp.classList.toggle(
+    "hidden",
+    !template || Boolean(template.url),
+  );
+  templateUrlHelp.textContent = template && !template.url
+    ? "This Ferdium recipe needs your team or server URL."
+    : "";
+  if (!service) {
+    templateSearch.value = "";
+    renderTemplateList();
+  }
+  customUa.value = service?.customUserAgent ?? "";
+  setPreset(service?.uaPreset ?? template?.uaPreset ?? "default");
+  serviceHibernate.checked = service?.hibernateEnabled ?? true;
+  serviceKeepLoaded.checked = service?.keepLoaded ?? false;
+  servicePolicy.value = service?.notificationPolicy ?? "manual";
+  serviceHideToolbar.checked = service?.hideToolbar ?? false;
+  serviceOpenLinks.checked = service?.openLinksExternally ?? true;
+  serviceMuted.checked = service?.muted ?? false;
+  serviceShowDotBadge.checked = service?.showDotBadge ?? false;
+  serviceBadgeSelector.value = service?.badgeSelector ?? "";
+  serviceBadgeScript.value = service?.badgeScript ?? "";
+  serviceCssEnabled.checked = service?.customCssEnabled ?? false;
+  serviceCss.value = service?.customCss ?? "";
+  serviceJsEnabled.checked = service?.customJsEnabled ?? false;
+  serviceJs.value = service?.customJs ?? "";
+  serviceZoom.value = String(Math.round((service?.zoomLevel ?? 1) * 100));
+  if (serviceZoom.value === "") serviceZoom.value = "100";
+  serviceSpellcheck.checked = service?.spellcheckEnabled ?? true;
+  serviceProxy.value = service?.proxyUrl ?? "";
+  codeDetails.open = Boolean(service?.customCss || service?.customJs);
+  controlsDetails.open =
+    (service?.zoomLevel ?? 1) !== 1 ||
+    service?.spellcheckEnabled === false ||
+    Boolean(service?.proxyUrl);
+  serviceClearData.classList.toggle("hidden", !service);
+  badgeDetails.open = Boolean(service?.badgeSelector || service?.badgeScript);
+  updateGoogleHelp();
+  updatePolicyHelp();
+
+  serviceLastUrl.classList.toggle("hidden", !service?.lastUrl);
+  serviceLastUrl.textContent = service?.lastUrl
+    ? `Will resume at: ${service.lastUrl}`
+    : "";
+
+  serviceDialogTitle.textContent = service ? "Edit service" : "Add service";
+  serviceDialogSubtitle.textContent = service
+    ? "Changes to the URL, User-Agent, or notification policy reload the view. Cookies are kept."
+    : "A name, a URL, how it should identify itself, and how it may sleep.";
+  serviceSave.textContent = service ? "Save changes" : "Add service";
+  templateWrap.classList.toggle("hidden", Boolean(service));
+
+  serviceDialog.showModal();
+  syncOverlay();
+  requestAnimationFrame(() => {
+    if (template && !template.url) serviceUrl.focus();
+    else serviceName.focus();
+  });
+}
+
+function applyTemplate(template: Template): void {
+  serviceName.value = template.name;
+  serviceUrl.value = template.url;
+  serviceUrl.placeholder = template.urlHint || "https://web.whatsapp.com";
+  templateUrlHelp.classList.toggle("hidden", Boolean(template.url));
+  templateUrlHelp.textContent = template.url
+    ? ""
+    : "This Ferdium recipe needs your team or server URL.";
+  setPreset(template.uaPreset);
+  updateGoogleHelp();
+  setFormError(null);
+  serviceDialog
+    .querySelector<HTMLElement>(".dialog-body")
+    ?.scrollTo({ top: 0 });
+  requestAnimationFrame(() =>
+    template.url ? serviceName.focus() : serviceUrl.focus(),
+  );
+}
+
+function askDelete(id: string): void {
+  const service = state.services.find((item) => item.id === id);
+  if (!service) return;
+
+  pendingDeleteId = id;
+  pendingWorkspaceDeleteId = null;
+  confirmTitle.textContent = "Remove service?";
+  confirmSubtitle.textContent =
+    "Its WebKit profile stays on disk until you delete it manually.";
+  confirmRemove.textContent = "Remove";
+  confirmText.textContent = `Remove “${service.name}” from Kestrel? Its WebKit profile (cookies and local storage) stays on disk until you delete it manually.`;
+  confirmDialog.showModal();
+  syncOverlay();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Service context menu                                                       */
+/* -------------------------------------------------------------------------- */
+
+function openServiceMenu(event: MouseEvent, id: string): void {
+  const service = state.services.find((item) => item.id === id);
+  if (!service) return;
+
+  menuServiceId = id;
+  menuSleepLabel.textContent = isSleeping(id) ? "Wake service" : "Hibernate service";
+  menuMuteLabel.textContent = service.muted ? "Unmute notifications" : "Mute notifications";
+  menuToolbarLabel.textContent = service.hideToolbar
+    ? "Show navigation bar"
+    : "Hide navigation bar";
+
+  const sleepButton = serviceMenu.querySelector<HTMLButtonElement>(
+    '[data-menu-action="toggle-sleep"]',
+  );
+  if (sleepButton) sleepButton.disabled = !isSleeping(id) && !isLoaded(id);
+
+  const refreshButton = serviceMenu.querySelector<HTMLButtonElement>(
+    '[data-menu-action="refresh-icon"]',
+  );
+  if (refreshButton) refreshButton.disabled = service.iconMode === "file";
+
+  serviceMenu.classList.remove("hidden");
+  serviceMenu.style.left = "0px";
+  serviceMenu.style.top = "0px";
+  const rect = serviceMenu.getBoundingClientRect();
+  const left = Math.min(Math.max(8, event.clientX), window.innerWidth - rect.width - 8);
+  const top = Math.min(Math.max(8, event.clientY), window.innerHeight - rect.height - 8);
+  serviceMenu.style.left = `${left}px`;
+  serviceMenu.style.top = `${top}px`;
+  syncOverlay();
+}
+
+function closeServiceMenu(restoreOverlay = true): void {
+  if (serviceMenu.classList.contains("hidden")) return;
+  serviceMenu.classList.add("hidden");
+  menuServiceId = null;
+  if (restoreOverlay) syncOverlay();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Settings                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function syncSettingsControls(): void {
+  settingIdleSeconds.disabled = !settingAutoHibernate.checked;
+  settingActivePressure.disabled = !settingMemoryGuard.checked;
+  settingDndStart.disabled = !settingDndEnabled.checked;
+  settingDndEnd.disabled = !settingDndEnabled.checked;
+}
+
+function openSettingsDialog(): void {
+  closeServiceMenu(false);
+  const settings = state.settings;
+  settingAutoHibernate.checked = settings.autoHibernate;
+  settingIdleSeconds.value = String(settings.idleSeconds);
+  settingHibernateStartup.checked = settings.hibernateOnStartup;
+  settingFullBleed.checked = settings.fullBleed;
+  settingMaxLoaded.value = String(settings.maxLoadedInactive);
+  settingMemoryGuard.checked = settings.memoryGuardEnabled;
+  settingActivePressure.checked = settings.hibernateActiveUnderPressure;
+  settingSuspendBackground.checked = settings.suspendInBackground;
+  settingPeriodicMinutes.value = String(
+    Math.max(1, Math.round(settings.periodicIntervalSeconds / 60)),
+  );
+  settingPeriodicWindow.value = String(settings.periodicWindowSeconds);
+  settingDockBadge.checked = settings.showDockBadge;
+  settingLaunchLogin.checked = settings.launchAtLogin;
+  settingGlobalDnd.checked = settings.globalDnd;
+  settingDndEnabled.checked = settings.dndEnabled;
+  settingDndStart.value = minutesToTime(settings.dndStartMinutes);
+  settingDndEnd.value = minutesToTime(settings.dndEndMinutes);
+  settingsAccentBefore = settings.accentPreset;
+  settingsAccentSelected = settings.accentPreset;
+  applyAccent(settingsAccentSelected);
+  renderAccentPresets(settingsAccentSelected);
+  syncSettingsControls();
+  hibernateStatus.textContent = "";
+  configTransferStatus.textContent = "";
+  diagnosticsStatus.textContent = "";
+  settingsDialog.showModal();
+  syncOverlay();
+}
+
+async function saveSettings(): Promise<void> {
+  const periodicMinutes = Math.min(
+    60,
+    Math.max(1, Number(settingPeriodicMinutes.value) || 10),
+  );
+  const settings: Settings = {
+    autoHibernate: settingAutoHibernate.checked,
+    idleSeconds: Math.min(
+      3600,
+      Math.max(10, Number(settingIdleSeconds.value) || 1800),
+    ),
+    hibernateOnStartup: settingHibernateStartup.checked,
+    fullBleed: settingFullBleed.checked,
+    suspendInBackground: settingSuspendBackground.checked,
+    showDockBadge: settingDockBadge.checked,
+    launchAtLogin: settingLaunchLogin.checked,
+    globalDnd: settingGlobalDnd.checked,
+    accentPreset: settingsAccentSelected ?? state.settings.accentPreset,
+    maxLoadedInactive: Math.min(
+      8,
+      Math.max(0, Number(settingMaxLoaded.value) || 0),
+    ),
+    memoryGuardEnabled: settingMemoryGuard.checked,
+    hibernateActiveUnderPressure: settingActivePressure.checked,
+    periodicIntervalSeconds: periodicMinutes * 60,
+    periodicWindowSeconds: Math.min(
+      120,
+      Math.max(10, Number(settingPeriodicWindow.value) || 45),
+    ),
+    periodicJitterSeconds: state.settings.periodicJitterSeconds,
+    dndEnabled: settingDndEnabled.checked,
+    dndStartMinutes: timeToMinutes(settingDndStart.value, 1320),
+    dndEndMinutes: timeToMinutes(settingDndEnd.value, 420),
+  };
+
+  settingsSave.disabled = true;
+  settingsSave.textContent = "Saving…";
+  try {
+    const snapshot = await invoke<Snapshot>("save_settings", { settings });
+    settingsAccentBefore = null;
+    settingsAccentSelected = null;
+    settingsDialog.close();
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  } finally {
+    settingsSave.disabled = false;
+    settingsSave.textContent = "Save settings";
+  }
+}
+
+async function hibernateInactiveNow(): Promise<void> {
+  const before = state.loadedServiceIds.length;
+  hibernateInactiveButton.disabled = true;
+  hibernateStatus.textContent = "Hibernating…";
+  try {
+    const snapshot = await invoke<Snapshot>("hibernate_inactive");
+    applySnapshot(snapshot);
+    const count = Math.max(0, before - snapshot.loadedServiceIds.length);
+    hibernateStatus.textContent =
+      count > 0
+        ? `Hibernated ${count} inactive service${count === 1 ? "" : "s"}.`
+        : "No inactive services are loaded.";
+  } catch (error) {
+    hibernateStatus.textContent = errorMessage(error);
+  } finally {
+    hibernateInactiveButton.disabled = false;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Memory governor view                                                       */
+/* -------------------------------------------------------------------------- */
+
+function openMemoryDialog(): void {
+  closeServiceMenu(false);
+  memoryDialog.showModal();
+  syncOverlay();
+  void refreshGovernorStatus();
+  window.clearInterval(memoryPollTimer);
+  memoryPollTimer = window.setInterval(() => {
+    void refreshGovernorStatus();
+  }, 2000);
+}
+
+function stopMemoryPolling(): void {
+  window.clearInterval(memoryPollTimer);
+  memoryPollTimer = undefined;
+}
+
+async function refreshGovernorStatus(): Promise<void> {
+  if (!memoryDialog.open) return;
+  try {
+    const status = await invoke<GovernorStatus>("get_governor_status");
+    renderGovernorStatus(status);
+  } catch (error) {
+    console.warn("Could not refresh governor status", error);
+  }
+}
+
+function renderGovernorStatus(status: GovernorStatus): void {
+  const memory = status.memory;
+  memoryAvailable.textContent = `${memory.availablePercent.toFixed(1)}%`;
+  memoryAvailableDetail.textContent = `${memory.availableMb} MB of ${memory.totalMb} MB`;
+  memoryLevel.textContent = memory.level;
+  memoryLevel.className = `memory-level ${memory.level}`;
+  memoryLevelDetail.textContent = status.settings.memoryGuardEnabled
+    ? "guard enabled"
+    : "guard disabled";
+  memoryLoaded.textContent = String(status.loadedServiceIds.length);
+  memorySleeping.textContent = String(status.sleepingServiceIds.length);
+  memoryLastAction.textContent = memory.lastAction
+    ? memory.lastAction
+    : "No memory-pressure eviction has run in this session.";
+
+  const lruRank = new Map<string, number>();
+  status.lruOrder.forEach((id, index) => lruRank.set(id, index + 1));
+
+  memoryList.innerHTML = state.services
+    .map((service) => {
+      const loaded = status.loadedServiceIds.includes(service.id);
+      const sleeping = status.sleepingServiceIds.includes(service.id);
+      const checking = status.periodicActive === service.id;
+      const media = status.mediaPlaying[service.id] === true;
+
+      let stateLabel = "idle";
+      let stateClass = "idle";
+      if (checking) {
+        stateLabel = "checking";
+        stateClass = "checking";
+      } else if (loaded) {
+        stateLabel = `awake · LRU ${lruRank.get(service.id) ?? "?"}`;
+        stateClass = "awake";
+      } else if (sleeping) {
+        stateLabel = status.sleepingReasons[service.id] ?? "sleeping";
+        stateClass = "sleeping";
+      }
+
+      const policy = service.notificationPolicy;
+      const pinned = service.keepLoaded ? "<small>PIN</small>" : "";
+      return `
+        <div class="memory-row">
+          <span class="memory-name">${esc(service.name)}${pinned}</span>
+          <span class="memory-state ${stateClass}">${esc(stateLabel)}</span>
+          <span class="memory-policy ${policy}">${policy}</span>
+          <span class="memory-media${media ? " yes" : ""}">${media ? "playing" : "—"}</span>
+        </div>`;
+    })
+    .join("");
+}
+
+async function sleepInactiveFromMemory(): Promise<void> {
+  memorySleepInactive.disabled = true;
+  try {
+    const snapshot = await invoke<Snapshot>("hibernate_inactive");
+    applySnapshot(snapshot);
+    await refreshGovernorStatus();
+  } catch (error) {
+    showError(errorMessage(error));
+  } finally {
+    memorySleepInactive.disabled = false;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Icon editor                                                                */
+/* -------------------------------------------------------------------------- */
+
+function iconModeName(mode: IconMode): string {
+  if (mode === "url") return "Custom image URL";
+  if (mode === "file") return "Local file";
+  return "Automatic favicon";
+}
+
+function setIconMode(mode: IconMode): void {
+  selectedIconMode = mode;
+  iconModeGrid.querySelectorAll<HTMLElement>("[data-icon-mode]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.iconMode === mode);
+  });
+  iconUrlWrap.classList.toggle("hidden", mode !== "url");
+  iconFileWrap.classList.toggle("hidden", mode !== "file");
+  iconModeLabel.textContent = iconModeName(mode);
+}
+
+function renderIconPreview(): void {
+  if (!iconServiceId) return;
+  const service = state.services.find((item) => item.id === iconServiceId);
+  if (!service) return;
+
+  const source = pendingIconFile?.preview ?? state.icons[service.id];
+  iconPreview.style.setProperty("--h", String(hueOf(service.id)));
+  iconPreview.classList.toggle("has-icon", Boolean(source));
+
+  if (source) {
+    iconPreview.textContent = "";
+    const image = document.createElement("img");
+    image.src = source;
+    image.alt = "";
+    iconPreview.append(image);
+  } else {
+    iconPreview.textContent = initialOf(service.name);
+  }
+}
+
+function openIconDialog(service: Service): void {
+  closeServiceMenu(false);
+  iconServiceId = service.id;
+  pendingIconFile = null;
+  iconServiceName.textContent = service.name;
+  iconUrl.value = service.iconMode === "url" ? service.iconValue : "";
+  iconFileInput.value = "";
+  iconFileName.textContent =
+    service.iconMode === "file"
+      ? service.iconValue || "Current cached icon"
+      : "";
+  iconError.textContent = "";
+  iconError.classList.add("hidden");
+  setIconMode(service.iconMode);
+  renderIconPreview();
+  iconDialog.showModal();
+  syncOverlay();
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+}
+
+async function chooseIconFile(): Promise<void> {
+  const file = iconFileInput.files?.[0];
+  if (!file) return;
+
+  if (!/\.(png|svg|icns)$/i.test(file.name)) {
+    iconError.textContent = "Choose a PNG, SVG, or ICNS file.";
+    iconError.classList.remove("hidden");
+    return;
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    iconError.textContent = "That icon is larger than 4 MB.";
+    iconError.classList.remove("hidden");
+    return;
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (pendingIconFile) URL.revokeObjectURL(pendingIconFile.preview);
+  pendingIconFile = {
+    base64: bytesToBase64(bytes),
+    name: file.name,
+    preview: URL.createObjectURL(file),
+  };
+
+  iconError.classList.add("hidden");
+  iconFileName.textContent = file.name;
+  setIconMode("file");
+  renderIconPreview();
+}
+
+async function saveIcon(): Promise<void> {
+  if (!iconServiceId) return;
+  const id = iconServiceId;
+
+  iconSave.disabled = true;
+  iconSave.textContent = "Saving…";
+  iconError.classList.add("hidden");
+
+  try {
+    let snapshot: Snapshot;
+
+    if (selectedIconMode === "auto") {
+      snapshot = await invoke<Snapshot>("set_icon_auto", { id });
+    } else if (selectedIconMode === "url") {
+      const url = iconUrl.value.trim();
+      if (!url) throw new Error("Enter an image URL.");
+      snapshot = await invoke<Snapshot>("set_icon_url", { id, url });
+    } else {
+      if (!pendingIconFile) throw new Error("Choose a PNG, SVG, or ICNS file.");
+      snapshot = await invoke<Snapshot>("set_icon_from_bytes", {
+        id,
+        data: pendingIconFile.base64,
+        filename: pendingIconFile.name,
+      });
+    }
+
+    applySnapshot(snapshot);
+    iconDialog.close();
+    if (pendingIconFile) URL.revokeObjectURL(pendingIconFile.preview);
+    pendingIconFile = null;
+  } catch (error) {
+    iconError.textContent = errorMessage(error);
+    iconError.classList.remove("hidden");
+  } finally {
+    iconSave.disabled = false;
+    iconSave.textContent = "Save icon";
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Service actions                                                            */
+/* -------------------------------------------------------------------------- */
+
+async function activateService(id: string): Promise<void> {
+  if (id === state.activeServiceId && !isSleeping(id)) return;
+
+  try {
+    const snapshot = await invoke<Snapshot>("activate_service", { id });
+    applySnapshot(snapshot);
+  } catch (error) {
+    markLoading(null);
+    showError(errorMessage(error));
+  }
+}
+
+async function hibernateService(id: string): Promise<void> {
+  try {
+    const snapshot = await invoke<Snapshot>("hibernate_service", { id });
+    if (id === state.activeServiceId) markLoading(null);
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function toggleMute(id: string): Promise<void> {
+  const service = state.services.find((item) => item.id === id);
+  if (!service) return;
+  try {
+    const snapshot = await invoke<Snapshot>("set_service_muted", {
+      id,
+      muted: !service.muted,
+    });
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function refreshIcon(id: string): Promise<void> {
+  try {
+    const snapshot = await invoke<Snapshot>("refresh_service_icon", { id });
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function toggleToolbarFor(id: string): Promise<void> {
+  const service = state.services.find((item) => item.id === id);
+  if (!service) return;
+  const input: ServiceInput = {
+    id: service.id,
+    workspaceId: service.workspaceId,
+    name: service.name,
+    url: service.url,
+    uaPreset: service.uaPreset,
+    customUserAgent: service.customUserAgent,
+    hibernateEnabled: service.hibernateEnabled,
+    keepLoaded: service.keepLoaded,
+    notificationPolicy: service.notificationPolicy,
+    hideToolbar: !service.hideToolbar,
+    openLinksExternally: service.openLinksExternally,
+    muted: service.muted,
+    showDotBadge: service.showDotBadge,
+    badgeSelector: service.badgeSelector,
+    badgeScript: service.badgeScript,
+    customCss: service.customCss,
+    customCssEnabled: service.customCssEnabled,
+    customJs: service.customJs,
+    customJsEnabled: service.customJsEnabled,
+    zoomLevel: service.zoomLevel,
+    spellcheckEnabled: service.spellcheckEnabled,
+    proxyUrl: service.proxyUrl,
+  };
+  try {
+    const snapshot = await invoke<Snapshot>("save_service", { input });
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function saveService(): Promise<void> {
+  const name = serviceName.value.trim();
+  const url = serviceUrl.value.trim();
+  const preset = selectedPreset();
+  const custom = customUa.value.trim();
+
+  if (!name) {
+    setFormError("Give the service a name.");
+    serviceName.focus();
+    return;
+  }
+  if (!url) {
+    setFormError("Enter the service URL.");
+    serviceUrl.focus();
+    return;
+  }
+  if (preset === "custom" && !custom) {
+    setFormError("Paste a User-Agent string or choose a preset.");
+    customUa.focus();
+    return;
+  }
+
+  const input: ServiceInput = {
+    id: editingId,
+    workspaceId: serviceWorkspace.value,
+    name,
+    url,
+    uaPreset: preset,
+    customUserAgent: custom,
+    hibernateEnabled: serviceHibernate.checked,
+    keepLoaded: serviceKeepLoaded.checked,
+    notificationPolicy: selectedNotificationPolicy(),
+    hideToolbar: serviceHideToolbar.checked,
+    openLinksExternally: serviceOpenLinks.checked,
+    muted: serviceMuted.checked,
+    showDotBadge: serviceShowDotBadge.checked,
+    badgeSelector: serviceBadgeSelector.value.trim(),
+    badgeScript: serviceBadgeScript.value.trim(),
+    customCss: serviceCss.value,
+    customCssEnabled: serviceCssEnabled.checked,
+    customJs: serviceJs.value,
+    customJsEnabled: serviceJsEnabled.checked,
+    zoomLevel: Number(serviceZoom.value) / 100,
+    spellcheckEnabled: serviceSpellcheck.checked,
+    proxyUrl: serviceProxy.value.trim(),
+  };
+
+  serviceSave.disabled = true;
+  serviceSave.textContent = "Saving…";
+  setFormError(null);
+
+  try {
+    const snapshot = await invoke<Snapshot>("save_service", { input });
+    serviceDialog.close();
+    applySnapshot(snapshot);
+  } catch (error) {
+    setFormError(errorMessage(error));
+  } finally {
+    serviceSave.disabled = false;
+    serviceSave.textContent = editingId ? "Save changes" : "Add service";
+  }
+}
+
+async function removeService(): Promise<void> {
+  if (pendingWorkspaceDeleteId) {
+    const id = pendingWorkspaceDeleteId;
+    confirmRemove.disabled = true;
+    confirmRemove.textContent = "Deleting…";
+    try {
+      const snapshot = await invoke<Snapshot>("delete_workspace", { id });
+      pendingWorkspaceDeleteId = null;
+      confirmDialog.close();
+      applySnapshot(snapshot);
+      renderWorkspaceUi();
+    } catch (error) {
+      confirmDialog.close();
+      showError(errorMessage(error));
+    } finally {
+      confirmRemove.disabled = false;
+      confirmRemove.textContent = "Remove";
+    }
+    return;
+  }
+
+  if (!pendingDeleteId) return;
+  const id = pendingDeleteId;
+
+  confirmRemove.disabled = true;
+  confirmRemove.textContent = "Removing…";
+  try {
+    const snapshot = await invoke<Snapshot>("delete_service", { id });
+    pendingDeleteId = null;
+    confirmDialog.close();
+    applySnapshot(snapshot);
+  } catch (error) {
+    confirmDialog.close();
+    showError(errorMessage(error));
+  } finally {
+    confirmRemove.disabled = false;
+    confirmRemove.textContent = "Remove";
+  }
+}
+
+function askDeleteWorkspace(id: string): void {
+  const workspace = state.workspaces.find((item) => item.id === id);
+  if (!workspace) return;
+  pendingDeleteId = null;
+  pendingWorkspaceDeleteId = id;
+  confirmTitle.textContent = "Delete workspace?";
+  confirmSubtitle.textContent = "Its services move to another workspace.";
+  confirmRemove.textContent = "Delete";
+  confirmText.textContent = `Delete “${workspace.name}”? Its services move to another workspace; nothing is deleted except the workspace label and grouping.`;
+  confirmDialog.showModal();
+  syncOverlay();
+}
+
+async function reorderIds(ids: string[], focusId?: string): Promise<void> {
+  try {
+    const snapshot = await invoke<Snapshot>("reorder_services", { ids });
+    applySnapshot(snapshot);
+    if (focusId) {
+      requestAnimationFrame(() => {
+        serviceList
+          .querySelector<HTMLElement>(`.service-item[data-id="${CSS.escape(focusId)}"]`)
+          ?.focus();
+      });
+    }
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function reorder(sourceId: string, targetId: string, after: boolean): Promise<void> {
+  const ids = visibleServices().map((service) => service.id).filter((id) => id !== sourceId);
+  const targetIndex = ids.indexOf(targetId);
+  if (targetIndex < 0) return;
+  ids.splice(after ? targetIndex + 1 : targetIndex, 0, sourceId);
+  await reorderIds(ids, sourceId);
+}
+
+async function nav(command: string): Promise<void> {
+  try {
+    await invoke(command);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+function flashCopied(): void {
+  copyButton.classList.add("copied");
+  copyButton.title = "Copied";
+  window.clearTimeout(copiedTimer);
+  copiedTimer = window.setTimeout(() => {
+    copyButton.classList.remove("copied");
+    copyButton.title = "Copy URL";
+  }, 1400);
+}
+
+async function copyUrl(): Promise<void> {
+  try {
+    await invoke<string>("copy_active_url");
+    flashCopied();
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function openExternal(): Promise<void> {
+  try {
+    await invoke("open_active_external");
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Drag to reorder                                                            */
+/* -------------------------------------------------------------------------- */
+
+function clearDropMarkers(): void {
+  serviceList
+    .querySelectorAll(".drop-above, .drop-below")
+    .forEach((el) => el.classList.remove("drop-above", "drop-below"));
+}
+
+function resetDrag(): void {
+  dragId = null;
+  dropTargetId = null;
+  dropAfter = false;
+  serviceList.querySelector(".dragging")?.classList.remove("dragging");
+  clearDropMarkers();
+}
+
+/* -------------------------------------------------------------------------- */
+/* Templates                                                                  */
+/* -------------------------------------------------------------------------- */
+
+const TEMPLATE_BY_ID = new Map(
+  FERDIUM_TEMPLATES.map((template, index) => [template.source, index]),
+);
+const POPULAR_TEMPLATE_INDEXES = POPULAR_TEMPLATE_IDS.map((id) =>
+  TEMPLATE_BY_ID.get(id),
+).filter((index): index is number => index !== undefined);
+
+interface TemplateEntry {
+  template: Template;
+  index: number;
+}
+
+function popularTemplateEntries(): TemplateEntry[] {
+  return POPULAR_TEMPLATE_INDEXES.map((index) => ({
+    template: FERDIUM_TEMPLATES[index],
+    index,
+  }));
+}
+
+function templateMarkup(entries: TemplateEntry[]): string {
+  return entries
+    .map(({ template, index }) => {
+      const missing = template.url ? "" : '<span class="template-needs-url">URL</span>';
+      return `
+      <button type="button" class="template-card" data-template-index="${index}" title="Add ${esc(
+        template.name,
+      )}">
+        <span class="template-icon">${esc(initialOf(template.name))}</span>
+        <span class="template-meta">
+          <span class="template-name">${esc(template.name)}${missing}</span>
+          <span class="template-host">${esc(
+            template.url ? hostOf(template.url) : "Needs team/server URL",
+          )}</span>
+        </span>
+      </button>`;
+    })
+    .join("");
+}
+
+function renderTemplateList(): void {
+  const query = templateSearch.value.trim().toLowerCase();
+  let entries: TemplateEntry[];
+
+  if (query) {
+    entries = FERDIUM_TEMPLATES.map((template, index) => ({ template, index })).filter(
+      ({ template }) =>
+        `${template.name} ${template.source} ${template.url}`
+          .toLowerCase()
+          .includes(query),
+    );
+  } else {
+    const popular = popularTemplateEntries();
+    const popularSet = new Set(popular.map((entry) => entry.index));
+    const rest = FERDIUM_TEMPLATES.map((template, index) => ({ template, index })).filter(
+      (entry) => !popularSet.has(entry.index),
+    );
+    entries = [...popular, ...rest];
+  }
+
+  templateList.innerHTML = templateMarkup(entries);
+  templateCount.textContent = query
+    ? `${entries.length} match${entries.length === 1 ? "" : "es"}`
+    : `${FERDIUM_TEMPLATES.length} services`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Workspaces                                                                 */
+/* -------------------------------------------------------------------------- */
+
+function renderWorkspaceUi(): void {
+  const current = state.workspaces.find(
+    (workspace) => workspace.id === state.activeWorkspaceId,
+  );
+  workspaceCurrent.textContent = current?.name ?? "Workspace";
+
+  if (!workspacesDialog.open) return;
+
+  workspaceList.innerHTML = state.workspaces
+    .map((workspace) => {
+      const active = workspace.id === state.activeWorkspaceId;
+      const count = state.services.filter(
+        (service) => service.workspaceId === workspace.id,
+      ).length;
+      return `<div class="workspace-row${active ? " active" : ""}" data-workspace-id="${esc(
+        workspace.id,
+      )}">
+        <button type="button" class="workspace-switch" data-workspace-action="switch" data-id="${esc(
+          workspace.id,
+        )}">
+          <span class="workspace-name">${esc(workspace.name)}${
+            active ? '<span class="workspace-active">active</span>' : ""
+          }</span>
+          <span class="workspace-meta">${count} service${count === 1 ? "" : "s"}</span>
+        </button>
+        <span class="workspace-actions">
+          <button type="button" class="mini-btn" data-workspace-action="rename" data-id="${esc(
+            workspace.id,
+          )}" title="Rename workspace">${ICONS.edit}</button>
+          <button type="button" class="mini-btn" data-workspace-action="delete" data-id="${esc(
+            workspace.id,
+          )}" title="Delete workspace">${ICONS.trash}</button>
+        </span>
+      </div>`;
+    })
+    .join("");
+}
+
+function openWorkspacesDialog(): void {
+  closeServiceMenu(false);
+  workspaceNameInput.value = "";
+  workspacesDialog.showModal();
+  renderWorkspaceUi();
+  syncOverlay();
+  requestAnimationFrame(() => workspaceNameInput.focus());
+}
+
+async function switchWorkspace(id: string): Promise<void> {
+  if (id === state.activeWorkspaceId) {
+    workspacesDialog.close();
+    syncOverlay();
+    return;
+  }
+  try {
+    const snapshot = await invoke<Snapshot>("switch_workspace", { id });
+    applySnapshot(snapshot);
+    workspacesDialog.close();
+    syncOverlay();
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function createWorkspace(): Promise<void> {
+  const name = workspaceNameInput.value.trim();
+  if (!name) {
+    workspaceNameInput.focus();
+    return;
+  }
+  workspaceCreate.disabled = true;
+  try {
+    const snapshot = await invoke<Snapshot>("save_workspace", {
+      id: null,
+      name,
+    });
+    applySnapshot(snapshot);
+    workspaceNameInput.value = "";
+    renderWorkspaceUi();
+  } catch (error) {
+    showError(errorMessage(error));
+  } finally {
+    workspaceCreate.disabled = false;
+  }
+}
+
+function renameWorkspace(id: string): void {
+  const workspace = state.workspaces.find((item) => item.id === id);
+  if (!workspace) return;
+  pendingWorkspaceRenameId = id;
+  workspaceRenameName.value = workspace.name;
+  workspaceRenameDialog.showModal();
+  syncOverlay();
+  requestAnimationFrame(() => {
+    workspaceRenameName.focus();
+    workspaceRenameName.select();
+  });
+}
+
+async function saveWorkspaceRename(): Promise<void> {
+  const id = pendingWorkspaceRenameId;
+  if (!id) return;
+  const name = workspaceRenameName.value.trim();
+  if (!name) {
+    workspaceRenameName.focus();
+    return;
+  }
+  workspaceRenameSave.disabled = true;
+  try {
+    const snapshot = await invoke<Snapshot>("save_workspace", { id, name });
+    applySnapshot(snapshot);
+    pendingWorkspaceRenameId = null;
+    workspaceRenameDialog.close();
+    syncOverlay();
+    renderWorkspaceUi();
+  } catch (error) {
+    showError(errorMessage(error));
+  } finally {
+    workspaceRenameSave.disabled = false;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Quick switch                                                               */
+/* -------------------------------------------------------------------------- */
+
+function fuzzyScore(query: string, text: string): number | null {
+  const q = query.toLowerCase().trim();
+  if (!q) return 0;
+  const target = text.toLowerCase();
+  let index = 0;
+  let score = 0;
+  let streak = 0;
+  for (const char of q) {
+    const found = target.indexOf(char, index);
+    if (found < 0) return null;
+    score += 8;
+    if (found === index) {
+      streak += 1;
+      score += streak * 4;
+    } else {
+      streak = 0;
+    }
+    score -= Math.min(6, found - index);
+    index = found + 1;
+  }
+  return score - target.length * 0.05;
+}
+
+function quickSwitchEntries(): { service: Service; recent: boolean }[] {
+  const query = quickSwitchInput.value.trim();
+  const recentIds = state.ui.recentServiceIds ?? [];
+  const recentSet = new Set(recentIds);
+
+  if (query) {
+    return visibleServices()
+      .map((service) => {
+        const name = fuzzyScore(query, service.name);
+        const host = fuzzyScore(query, hostOf(service.url));
+        const score = Math.max(name ?? -Infinity, host ?? -Infinity);
+        return { service, recent: recentSet.has(service.id), score };
+      })
+      .filter((entry) => Number.isFinite(entry.score))
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          Number(b.recent) - Number(a.recent) ||
+          a.service.name.localeCompare(b.service.name),
+      )
+      .map(({ service, recent }) => ({ service, recent }));
+  }
+
+  const byId = new Map(visibleServices().map((service) => [service.id, service]));
+  const recents: { service: Service; recent: boolean }[] = [];
+  for (const id of recentIds) {
+    const service = byId.get(id);
+    if (service) {
+      recents.push({ service, recent: true });
+      byId.delete(id);
+    }
+  }
+  return [...recents, ...[...byId.values()].map((service) => ({ service, recent: false }))];
+}
+
+function quickSwitchState(service: Service): { label: string; className: string } {
+  if (service.id === state.activeServiceId) return { label: "Active", className: "active" };
+  if (isSleeping(service.id)) return { label: "Sleeping", className: "sleeping" };
+  if (isLoaded(service.id)) return { label: "Awake", className: "awake" };
+  return { label: "Idle", className: "idle" };
+}
+
+function renderQuickSwitch(): void {
+  const entries = quickSwitchEntries();
+  quickSwitchItems = entries.map((entry) => entry.service.id);
+  if (quickSwitchSelected >= quickSwitchItems.length) {
+    quickSwitchSelected = Math.max(0, quickSwitchItems.length - 1);
+  }
+
+  if (!entries.length) {
+    quickSwitchList.innerHTML = `<div class="quick-switch-empty">No services match “${esc(
+      quickSwitchInput.value.trim(),
+    )}”.</div>`;
+    return;
+  }
+
+  quickSwitchList.innerHTML = entries
+    .map(({ service, recent }, index) => {
+      const icon = state.icons[service.id];
+      const iconMarkup = icon
+        ? `<img src="${esc(icon)}" alt="" />`
+        : esc(initialOf(service.name));
+      const unread = state.unread[service.id];
+      const unreadMarkup =
+        unread && (unread.count > 0 || (unread.dot && service.showDotBadge))
+          ? `<span class="qs-unread">${
+              unread.count > 0 ? (unread.count > 99 ? "99+" : String(unread.count)) : "•"
+            }</span>`
+          : "";
+      const status = quickSwitchState(service);
+      const selected = index === quickSwitchSelected;
+      return `<button type="button" class="quick-switch-row${selected ? " selected" : ""}" data-quick-id="${esc(
+        service.id,
+      )}" role="option" aria-selected="${selected}">
+        <span class="qs-icon${icon ? " has-icon" : ""}" style="--h:${hueOf(service.id)}">${iconMarkup}</span>
+        <span class="qs-main">
+          <span class="qs-name">${esc(service.name)}${recent ? '<span class="qs-recent">recent</span>' : ""}</span>
+          <span class="qs-host">${esc(hostOf(service.url))}</span>
+        </span>
+        <span class="qs-side">
+          ${unreadMarkup}
+          <span class="qs-state ${status.className}">${status.label}</span>
+          <span class="qs-policy ${service.notificationPolicy}">${service.notificationPolicy}</span>
+        </span>
+      </button>`;
+    })
+    .join("");
+
+  quickSwitchList
+    .querySelector<HTMLElement>(".quick-switch-row.selected")
+    ?.scrollIntoView({ block: "nearest" });
+}
+
+function openQuickSwitch(): void {
+  if (quickSwitchDialog.open) {
+    quickSwitchInput.focus();
+    quickSwitchInput.select();
+    return;
+  }
+  if (DIALOGS.some((dialog) => dialog.open && dialog !== quickSwitchDialog)) return;
+
+  closeServiceMenu(false);
+  quickSwitchInput.value = "";
+  quickSwitchSelected = 0;
+  renderQuickSwitch();
+  quickSwitchDialog.showModal();
+  syncOverlay();
+  requestAnimationFrame(() => quickSwitchInput.focus());
+}
+
+function closeQuickSwitch(): void {
+  if (quickSwitchDialog.open) quickSwitchDialog.close();
+  syncOverlay();
+}
+
+function toggleQuickSwitch(): void {
+  if (quickSwitchDialog.open) {
+    quickSwitchInput.focus();
+    quickSwitchInput.select();
+    return;
+  }
+  openQuickSwitch();
+}
+
+async function chooseQuickSwitch(id: string): Promise<void> {
+  closeQuickSwitch();
+  try {
+    const snapshot = await invoke<Snapshot>("activate_service", { id });
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Events                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function wireEvents(): void {
+  byId("sidebar-foot-toggle").addEventListener("click", () => void toggleSidebar());
+  byId("add-service").addEventListener("click", () => openServiceDialog());
+  templateSearch.addEventListener("input", renderTemplateList);
+
+  openWorkspaces.addEventListener("click", () => openWorkspacesDialog());
+  workspaceCreate.addEventListener("click", () => void createWorkspace());
+  byId<HTMLFormElement>("workspace-rename-form").addEventListener(
+    "submit",
+    (event) => {
+      event.preventDefault();
+      void saveWorkspaceRename();
+    },
+  );
+  workspaceNameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void createWorkspace();
+    }
+  });
+  workspaceList.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-workspace-action]",
+    );
+    if (!button?.dataset.id) return;
+    if (button.dataset.workspaceAction === "switch") {
+      void switchWorkspace(button.dataset.id);
+    } else if (button.dataset.workspaceAction === "rename") {
+      renameWorkspace(button.dataset.id);
+    } else if (button.dataset.workspaceAction === "delete") {
+      askDeleteWorkspace(button.dataset.id);
+    }
+  });
+
+  quickSwitchInput.addEventListener("input", () => {
+    quickSwitchSelected = 0;
+    renderQuickSwitch();
+  });
+  quickSwitchInput.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (quickSwitchItems.length) {
+        quickSwitchSelected = (quickSwitchSelected + 1) % quickSwitchItems.length;
+        renderQuickSwitch();
+      }
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      if (quickSwitchItems.length) {
+        quickSwitchSelected =
+          (quickSwitchSelected - 1 + quickSwitchItems.length) % quickSwitchItems.length;
+        renderQuickSwitch();
+      }
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const id = quickSwitchItems[quickSwitchSelected];
+      if (id) void chooseQuickSwitch(id);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeQuickSwitch();
+    }
+  });
+  quickSwitchList.addEventListener("click", (event) => {
+    const row = (event.target as HTMLElement).closest<HTMLElement>("[data-quick-id]");
+    if (row?.dataset.quickId) void chooseQuickSwitch(row.dataset.quickId);
+  });
+  byId("sidebar-empty-add").addEventListener("click", () => openServiceDialog());
+
+  byId("nav-back").addEventListener("click", () => void nav("go_back"));
+  byId("nav-forward").addEventListener("click", () => void nav("go_forward"));
+  byId("nav-reload").addEventListener("click", () => void nav("reload_service"));
+  byId("nav-home").addEventListener("click", () => void nav("go_home"));
+  byId("open-external").addEventListener("click", () => void openExternal());
+
+  urlPill.addEventListener("click", () => void copyUrl());
+  copyButton.addEventListener("click", () => void copyUrl());
+
+  serviceList.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    const action = target.closest<HTMLElement>("[data-action]");
+    if (action) {
+      event.stopPropagation();
+      const id = action.dataset.id;
+      if (action.dataset.action === "edit" && id) {
+        const service = state.services.find((item) => item.id === id);
+        if (service) openServiceDialog(service);
+      } else if (action.dataset.action === "delete" && id) {
+        askDelete(id);
+      } else if (action.dataset.action === "sleep" && id) {
+        void hibernateService(id);
+      } else if (action.dataset.action === "wake" && id) {
+        void activateService(id);
+      }
+      return;
+    }
+
+    const item = target.closest<HTMLElement>(".service-item");
+    if (item?.dataset.id) void activateService(item.dataset.id);
+  });
+
+  serviceList.addEventListener("contextmenu", (event) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");
+    if (!item?.dataset.id) return;
+    event.preventDefault();
+    openServiceMenu(event, item.dataset.id);
+  });
+
+  serviceMenu.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-menu-action]",
+    );
+    const id = menuServiceId;
+    if (!button || !id) return;
+
+    const action = button.dataset.menuAction;
+    const service = state.services.find((item) => item.id === id);
+
+    if (action === "edit") {
+      closeServiceMenu(false);
+      if (service) openServiceDialog(service);
+      return;
+    }
+    if (action === "icon") {
+      closeServiceMenu(false);
+      if (service) openIconDialog(service);
+      return;
+    }
+    if (action === "delete") {
+      closeServiceMenu(false);
+      askDelete(id);
+      return;
+    }
+
+    closeServiceMenu(true);
+    if (action === "toggle-sleep") {
+      if (isSleeping(id)) void activateService(id);
+      else void hibernateService(id);
+    } else if (action === "toggle-mute") {
+      void toggleMute(id);
+    } else if (action === "toggle-toolbar") {
+      void toggleToolbarFor(id);
+    } else if (action === "refresh-icon") {
+      void refreshIcon(id);
+    }
+  });
+
+  wakeActive.addEventListener("click", () => {
+    if (state.activeServiceId) void activateService(state.activeServiceId);
+  });
+
+  serviceList.addEventListener("keydown", (event) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");
+    if (!item?.dataset.id) return;
+    const id = item.dataset.id;
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      void activateService(id);
+      return;
+    }
+
+    if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      const services = visibleServices();
+      const index = services.findIndex((service) => service.id === id);
+      const swapIndex = event.key === "ArrowUp" ? index - 1 : index + 1;
+      if (index < 0 || swapIndex < 0 || swapIndex >= services.length) return;
+      const ids = services.map((service) => service.id);
+      [ids[index], ids[swapIndex]] = [ids[swapIndex], ids[index]];
+      void reorderIds(ids, id);
+    }
+  });
+
+  serviceList.addEventListener("dragstart", (event) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");
+    if (!item?.dataset.id) return;
+    dragId = item.dataset.id;
+    item.classList.add("dragging");
+    event.dataTransfer?.setData("text/plain", dragId);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+  });
+
+  serviceList.addEventListener("dragover", (event) => {
+    if (!dragId) return;
+    event.preventDefault();
+    clearDropMarkers();
+
+    const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");
+    if (!item?.dataset.id || item.dataset.id === dragId) return;
+
+    const rect = item.getBoundingClientRect();
+    dropAfter = event.clientY > rect.top + rect.height / 2;
+    dropTargetId = item.dataset.id;
+    item.classList.add(dropAfter ? "drop-below" : "drop-above");
+  });
+
+  serviceList.addEventListener("drop", (event) => {
+    if (!dragId) return;
+    event.preventDefault();
+    const source = dragId;
+    const target = dropTargetId;
+    const after = dropAfter;
+    resetDrag();
+    if (target) void reorder(source, target, after);
+  });
+
+  serviceList.addEventListener("dragend", resetDrag);
+
+  const resizer = byId("sidebar-resizer");
+  let resizing = false;
+
+  const startResize = (event: PointerEvent): void => {
+    if (state.ui.sidebarCollapsed) return;
+    resizing = true;
+    resizer.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing");
+    // The native service view paints above the shell and would swallow
+    // pointer moves as soon as the cursor crosses into the content area.
+    // Hide it for the duration of the drag, then restore via syncOverlay().
+    void invoke("set_overlay_hidden", { hidden: true }).catch(() => undefined);
+    event.preventDefault();
+  };
+
+  const onResizeMove = (event: PointerEvent): void => {
+    if (!resizing) return;
+    const left = byId("sidebar").getBoundingClientRect().left;
+    const width = Math.min(360, Math.max(220, event.clientX - left));
+    state.ui.sidebarWidth = width;
+    app.style.setProperty("--sidebar-w", `${width}px`);
+    scheduleBounds();
+  };
+
+  const endResize = async (): Promise<void> => {
+    if (!resizing) return;
+    resizing = false;
+    document.body.classList.remove("resizing");
+
+    const bounds = currentBounds();
+    lastBoundsKey = boundsKey(bounds);
+    try {
+      await invoke("set_bounds", { bounds });
+      await invoke("set_sidebar", {
+        width: Math.round(state.ui.sidebarWidth),
+        collapsed: false,
+      });
+    } catch (error) {
+      showError(errorMessage(error));
+    }
+    syncOverlay();
+  };
+
+  resizer.addEventListener("pointerdown", startResize);
+  window.addEventListener("pointermove", onResizeMove);
+  window.addEventListener("pointerup", () => void endResize());
+  window.addEventListener("pointercancel", () => void endResize());
+  window.addEventListener("blur", () => {
+    if (resizing) void endResize();
+    closeServiceMenu();
+  });
+  resizer.addEventListener("dblclick", () => {
+    state.ui.sidebarWidth = 260;
+    app.style.setProperty("--sidebar-w", "260px");
+    scheduleBounds();
+    void invoke("set_sidebar", { width: 260, collapsed: false }).catch(() => undefined);
+  });
+
+  serviceForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void saveService();
+  });
+
+  serviceForm
+    .querySelectorAll<HTMLInputElement>('input[name="uaPreset"]')
+    .forEach((input) => input.addEventListener("change", toggleCustomUa));
+
+  serviceUrl.addEventListener("input", updateGoogleHelp);
+
+  googleUseSafari.addEventListener("click", () => {
+    setPreset("safari");
+    updateGoogleHelp();
+  });
+
+  confirmRemove.addEventListener("click", () => void removeService());
+
+  noticeFix.addEventListener("click", () => void switchActiveServiceToSafari());
+
+  noticeExternal.addEventListener("click", () => {
+    void (async () => {
+      try {
+        await invoke("open_active_external");
+        errorDialog.close();
+      } catch (error) {
+        showError(errorMessage(error));
+      }
+    })();
+  });
+
+  openSettings.addEventListener("click", () => openSettingsDialog());
+  exportConfigButton.addEventListener("click", () => {
+    configTransferStatus.textContent = "";
+    void invoke<string | null>("export_config")
+      .then((path) => {
+        configTransferStatus.textContent = path
+          ? `Exported to ${path}`
+          : "Export cancelled.";
+      })
+      .catch((error: unknown) => showError(errorMessage(error)));
+  });
+  importConfigButton.addEventListener("click", () => {
+    configTransferStatus.textContent = "";
+    void invoke<string | null>("import_config")
+      .then((path) => {
+        if (!path) configTransferStatus.textContent = "Import cancelled.";
+      })
+      .catch((error: unknown) => showError(errorMessage(error)));
+  });
+  copyDiagnosticsButton.addEventListener("click", () => {
+    diagnosticsStatus.textContent = "";
+    void invoke<string>("copy_diagnostics")
+      .then(() => {
+        diagnosticsStatus.textContent = "Diagnostics copied to the clipboard.";
+      })
+      .catch((error: unknown) => showError(errorMessage(error)));
+  });
+  openConfigFolderButton.addEventListener("click", () => {
+    diagnosticsStatus.textContent = "";
+    void invoke("open_config_folder")
+      .then(() => {
+        diagnosticsStatus.textContent = "Opened the configuration folder.";
+      })
+      .catch((error: unknown) => showError(errorMessage(error)));
+  });
+  checkUpdatesButton.addEventListener("click", () => void checkForUpdates(true));
+  installUpdateButton.addEventListener("click", () => void installUpdate());
+  accentPresets.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-accent]",
+    );
+    const id = button?.dataset.accent;
+    if (!id) return;
+    settingsAccentSelected = id;
+    applyAccent(id);
+    renderAccentPresets(id);
+  });
+  settingsDialog.addEventListener("close", () => {
+    if (settingsAccentBefore) applyAccent(settingsAccentBefore);
+    settingsAccentBefore = null;
+    settingsAccentSelected = null;
+  });
+  openMemory.addEventListener("click", () => openMemoryDialog());
+  settingAutoHibernate.addEventListener("change", syncSettingsControls);
+  settingMemoryGuard.addEventListener("change", syncSettingsControls);
+  settingDndEnabled.addEventListener("change", syncSettingsControls);
+  settingsForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void saveSettings();
+  });
+  hibernateInactiveButton.addEventListener("click", () => void hibernateInactiveNow());
+  memorySleepInactive.addEventListener("click", () => void sleepInactiveFromMemory());
+  memoryDialog.addEventListener("close", stopMemoryPolling);
+
+  serviceHibernate.addEventListener("change", updatePolicyHelp);
+  serviceKeepLoaded.addEventListener("change", updatePolicyHelp);
+  servicePolicy.addEventListener("change", updatePolicyHelp);
+
+  iconForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void saveIcon();
+  });
+  iconModeGrid.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-icon-mode]",
+    );
+    if (!button?.dataset.iconMode) return;
+    setIconMode(button.dataset.iconMode as IconMode);
+  });
+  iconFileButton.addEventListener("click", () => iconFileInput.click());
+  iconFileInput.addEventListener("change", () => void chooseIconFile());
+  iconDialog.addEventListener("close", () => {
+    if (pendingIconFile) URL.revokeObjectURL(pendingIconFile.preview);
+    pendingIconFile = null;
+    syncOverlay();
+  });
+
+  emptyTemplates.addEventListener("click", (event) => {
+    const card = (event.target as HTMLElement).closest<HTMLElement>("[data-template-index]");
+    if (!card) return;
+    const template = FERDIUM_TEMPLATES[Number(card.dataset.templateIndex)];
+    if (template) openServiceDialog(undefined, template);
+  });
+
+  templateList.addEventListener("click", (event) => {
+    const card = (event.target as HTMLElement).closest<HTMLElement>("[data-template-index]");
+    if (!card) return;
+    const template = FERDIUM_TEMPLATES[Number(card.dataset.templateIndex)];
+    if (template) applyTemplate(template);
+  });
+
+  document.addEventListener("click", (event) => {
+    if (
+      !serviceMenu.classList.contains("hidden") &&
+      !(event.target as HTMLElement).closest("#service-menu")
+    ) {
+      closeServiceMenu();
+    }
+
+    const closer = (event.target as HTMLElement).closest<HTMLElement>("[data-close]");
+    if (!closer) return;
+    const dialog = document.getElementById(closer.dataset.close ?? "");
+    if (dialog instanceof HTMLDialogElement) dialog.close();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      toggleQuickSwitch();
+      return;
+    }
+    if (event.key === "Escape" && !serviceMenu.classList.contains("hidden")) {
+      event.preventDefault();
+      closeServiceMenu();
+    }
+  });
+
+  for (const dialog of DIALOGS) {
+    dialog.addEventListener("close", syncOverlay);
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
+  byId("sidebar").addEventListener("transitionend", (event) => {
+    if ((event as TransitionEvent).propertyName === "width") scheduleBounds();
+  });
+
+  window.addEventListener("resize", () => {
+    closeServiceMenu();
+    scheduleBounds();
+  });
+}
+
+function wireBackendEvents(): void {
+  void listen<ServiceUrlEvent>("service-loading", (event) => {
+    markLoading(event.payload.id);
+  });
+
+  void listen<ServiceUrlEvent>("service-url", (event) => {
+    if (loadingId === event.payload.id) markLoading(null);
+    if (event.payload.id !== state.activeServiceId) return;
+    if (event.payload.url) {
+      state.activeUrl = event.payload.url;
+      urlText.textContent = event.payload.url;
+      urlText.title = event.payload.url;
+      maybeGoogleAccountNotice(event.payload.id, event.payload.url);
+    }
+  });
+
+  void listen<Snapshot>("state-changed", (event) => {
+    applySnapshot(event.payload);
+  });
+
+  void listen<UnreadPayload>("unread-changed", (event) => {
+    state.unread = event.payload.unread;
+    renderSidebar();
+  });
+
+  void listen<UpdateProgress>("update-progress", (event) => {
+    const { downloaded, total } = event.payload;
+    const text = total
+      ? `Downloading update… ${Math.min(100, Math.round((downloaded / total) * 100))}%`
+      : `Downloading update… ${Math.round(downloaded / 1024)} KB`;
+    updateStatus.textContent = text;
+  });
+
+  void listen("check-updates", () => {
+    void checkForUpdates(true);
+  });
+
+  void listen<string>("icon-error", (event) => {
+    showError(event.payload);
+  });
+
+  void listen("quick-switch", () => {
+    toggleQuickSwitch();
+  });
+
+  void listen("toggle-sidebar", () => {
+    void toggleSidebar();
+  });
+
+  void listen("add-service", () => {
+    openServiceDialog();
+  });
+}
+
+/* -------------------------------------------------------------------------- */
+/* Boot                                                                       */
+/* -------------------------------------------------------------------------- */
+
+async function init(): Promise<void> {
+  wireEvents();
+  wireBackendEvents();
+  emptyTemplates.innerHTML = templateMarkup(popularTemplateEntries());
+  renderTemplateList();
+
+  try {
+    const initial = await invoke<Snapshot>("get_snapshot");
+    applySnapshot(initial);
+
+    await nextFrame();
+    await nextFrame();
+
+    const bounds = currentBounds();
+    lastBoundsKey = boundsKey(bounds);
+
+    bootOverlay.classList.add("gone");
+    window.setTimeout(() => bootOverlay.remove(), 260);
+
+    await invoke("set_overlay_hidden", { hidden: false }).catch(() => undefined);
+    const restored = await invoke<Snapshot>("restore_session", { bounds });
+    applySnapshot(restored);
+
+    new ResizeObserver(scheduleBounds).observe(content);
+    booted = true;
+
+    void invoke<string>("app_version")
+      .then((version) => {
+        appVersion.textContent = version;
+      })
+      .catch(() => undefined);
+
+    // Check silently a few seconds after startup; manual checks report errors.
+    window.setTimeout(() => void checkForUpdates(false), 12_000);
+
+    // The window-state plugin may restore the saved window size after the
+    // shell has already computed its first bounds. Re-apply once now and once
+    // after the restore settles so the child view always fills the pane.
+    scheduleBounds();
+    window.setTimeout(() => {
+      lastBoundsKey = "";
+      scheduleBounds();
+    }, 400);
+  } catch (error) {
+    bootOverlay.innerHTML = "";
+    const label = document.createElement("div");
+    label.className = "boot-label";
+    label.textContent = `Kestrel could not start: ${errorMessage(error)}`;
+    bootOverlay.append(label);
+  }
+}
+
+void init();

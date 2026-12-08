@@ -1,0 +1,31 @@
+# Kestrel CI. Copy this file to the root of the Kestrel repository when the app
+# gets its own repo, or set the working directory to `webdeck` in a monorepo.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build shell
+        run: npm run build
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy -p kestrel --all-targets
+      - name: Test
+        run: cargo test -p kestrel

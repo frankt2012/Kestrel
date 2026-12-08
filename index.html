@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Kestrel</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header class="topbar" data-tauri-drag-region="deep">
+        <div class="traffic-gap"></div>
+
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="3.5" />
+              <path d="M3 9h18" />
+              <path d="M8 9v11" />
+            </svg>
+          </span>
+          <span class="brand-name">Kestrel</span>
+        </div>
+
+        <div class="nav-group" role="group" aria-label="Navigation">
+          <button id="nav-back" class="icon-btn" type="button" title="Back (⌘[)" aria-label="Back" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <button id="nav-forward" class="icon-btn" type="button" title="Forward (⌘])" aria-label="Forward" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+          <button id="nav-reload" class="icon-btn" type="button" title="Reload (⌘R)" aria-label="Reload" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+          </button>
+          <button id="nav-home" class="icon-btn" type="button" title="Home (⌘⇧H)" aria-label="Go to service home" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="url-pill" class="url-pill" type="button" title="Copy current URL" aria-label="Copy current URL" disabled>
+          <span class="url-lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="10" width="16" height="11" rx="2.5" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+          </span>
+          <span id="url-text" class="url-text">No service selected</span>
+        </button>
+
+        <div class="topbar-actions">
+          <button id="copy-url" class="icon-btn" type="button" title="Copy URL" aria-label="Copy URL" disabled>
+            <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="12" height="12" rx="2.5" />
+              <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+            </svg>
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 12 5 5 9-9" />
+            </svg>
+          </button>
+          <button id="open-external" class="icon-btn" type="button" title="Open in default browser" aria-label="Open in default browser" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3h7v7" />
+              <path d="M10 14 21 3" />
+              <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="progress" class="progress" aria-hidden="true"></div>
+      </header>
+
+      <div class="workspace">
+        <aside id="sidebar" class="sidebar" aria-label="Services">
+          <div class="titlebar-drag" data-tauri-drag-region></div>
+          <div class="sidebar-head" data-tauri-drag-region="deep">
+            <div class="sidebar-title">
+              Services
+              <span id="service-count" class="count">0</span>
+            </div>
+            <button id="add-service" class="add-btn" type="button" title="Add service (⌘N)" aria-label="Add service">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="sidebar-empty" class="sidebar-empty" data-tauri-drag-region="deep">
+            No services yet.<br />
+            <button type="button" class="link-btn" id="sidebar-empty-add">Add your first service</button>
+          </div>
+
+          <div id="service-list" class="service-list" role="list" data-tauri-drag-region="deep"></div>
+
+          <div class="sidebar-foot">
+            <button type="button" id="open-workspaces" class="foot-btn workspace-foot" title="Workspaces">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              <span id="workspace-current">Main</span>
+            </button>
+            <button type="button" id="sidebar-foot-toggle" class="foot-btn sidebar-foot-toggle" title="Collapse sidebar" aria-label="Collapse sidebar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+              <span>Collapse</span>
+            </button>
+            <button type="button" id="open-memory" class="foot-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20a8 8 0 1 0-8-8" />
+                <path d="M12 12 8 8" />
+                <path d="M4 12H2" />
+              </svg>
+              <span>Memory</span>
+            </button>
+            <button type="button" id="open-settings" class="foot-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.6 1.7 1.7 0 0 0 9.99 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87 1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z" />
+              </svg>
+              <span>Settings</span>
+            </button>
+            <div class="kbd-hint">
+              <kbd>⌘1</kbd>–<kbd>⌘9</kbd> switch <span class="dot">·</span> <kbd>⌘R</kbd> reload
+            </div>
+          </div>
+
+          <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" title="Drag to resize sidebar"></div>
+        </aside>
+
+        <main id="content" class="content">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-inner">
+              <div class="empty-art" aria-hidden="true">
+                <div class="empty-art-back"></div>
+                <div class="empty-art-front">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <path d="M3 9h18" />
+                    <path d="M7.5 6.5h.01M10 6.5h.01" />
+                  </svg>
+                </div>
+              </div>
+              <h1>All your services,<br />one quiet window.</h1>
+              <p>
+                Each service gets its own native WebKit view, with a per-service
+                User-Agent and isolated cookies. Add WhatsApp Web, Google Messages,
+                Slack and more — then switch with <kbd>⌘1</kbd>–<kbd>⌘9</kbd>.
+              </p>
+              <div id="empty-templates" class="template-grid empty-templates"></div>
+            </div>
+          </div>
+
+          <div id="sleeping-state" class="sleeping-state hidden">
+            <div class="sleeping-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.4 14.4A8 8 0 0 1 9.6 3.6 8 8 0 1 0 20.4 14.4Z" />
+                <path d="M17 5h4l-4 4h4" />
+              </svg>
+            </div>
+            <h1 id="sleeping-title">Service is sleeping</h1>
+            <p id="sleeping-text">
+              Kestrel unloaded this WebKit view to free memory. Wake it to reload the service.
+            </p>
+            <button type="button" id="wake-active" class="btn primary">Wake service</button>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="service-dialog" class="dialog">
+      <form id="service-form" class="dialog-form" novalidate>
+        <div class="dialog-head">
+          <div>
+            <h2 id="service-dialog-title">Add service</h2>
+            <p id="service-dialog-subtitle" class="dialog-subtitle">A name, a URL, and how it should identify itself.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="service-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="dialog-body">
+          <div class="field">
+            <label for="service-name">Name</label>
+            <input id="service-name" name="name" type="text" maxlength="64" placeholder="WhatsApp Web" autocomplete="off" spellcheck="false" required />
+          </div>
+
+          <div class="field">
+            <label for="service-url">URL</label>
+            <input id="service-url" name="url" type="text" placeholder="https://web.whatsapp.com" autocomplete="off" spellcheck="false" required />
+            <p class="help">Only http and https are allowed. If you omit the scheme, <code>https://</code> is added.</p>
+            <p id="google-help" class="help warn hidden">
+              Google account services require the <strong>Safari macOS</strong> preset. Chrome and
+              Default are rejected as embedded browsers.
+              <button type="button" class="link-btn" id="google-use-safari">Use Safari macOS</button>
+              QR-paired services such as Google Messages are unaffected.
+            </p>
+            <p id="template-url-help" class="help hidden"></p>
+            <label class="check-row toolbar-check">
+              <input type="checkbox" id="service-hide-toolbar" />
+              <span>Hide the top navigation bar for this service</span>
+            </label>
+            <p class="help">
+              Gives the page more vertical space. With full-bleed enabled, it also
+              lets the page fill under the traffic lights. Back, forward, reload,
+              and home stay available from the menu and keyboard shortcuts.
+            </p>
+            <label class="check-row toolbar-check">
+              <input type="checkbox" id="service-open-links" />
+              <span>Open external links in the default browser</span>
+            </label>
+            <p class="help">
+              Email and content links open outside Kestrel. Disable this if a
+              service's sign-in flow needs to stay inside the app.
+            </p>
+          </div>
+
+          <details id="code-details" class="advanced-details">
+            <summary>Custom CSS &amp; JavaScript</summary>
+            <div class="advanced-body">
+              <label class="check-row">
+                <input type="checkbox" id="service-css-enabled" />
+                <span>Apply custom CSS</span>
+              </label>
+              <textarea id="service-css" rows="4" spellcheck="false" placeholder="body { background: #10141c; }"></textarea>
+              <label class="check-row">
+                <input type="checkbox" id="service-js-enabled" />
+                <span>Run custom JavaScript</span>
+              </label>
+              <textarea id="service-js" rows="4" spellcheck="false" placeholder="console.log('Kestrel custom script');"></textarea>
+              <p class="help">Runs inside this service page on every load. It cannot call Kestrel or read app data.</p>
+            </div>
+          </details>
+
+          <details id="controls-details" class="advanced-details">
+            <summary>WebKit controls</summary>
+            <div class="advanced-body">
+              <div class="policy-select-row">
+                <label for="service-zoom">Zoom</label>
+                <select id="service-zoom" class="select-input compact-select">
+                  <option value="80">80%</option>
+                  <option value="90">90%</option>
+                  <option value="100" selected>100%</option>
+                  <option value="110">110%</option>
+                  <option value="125">125%</option>
+                  <option value="150">150%</option>
+                </select>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="service-spellcheck" />
+                <span>Spellcheck while typing</span>
+              </label>
+              <div class="field">
+                <label for="service-proxy">Proxy</label>
+                <input id="service-proxy" type="text" autocomplete="off" spellcheck="false" placeholder="Uses the macOS system proxy" />
+                <p class="help">WKWebView uses the system proxy in this build; the value is stored for future native support.</p>
+              </div>
+              <button type="button" id="service-clear-data" class="btn ghost danger">Clear cookies and site data…</button>
+            </div>
+          </details>
+
+          <div id="template-wrap" class="field template-wrap">
+            <label>Quick add</label>
+            <div class="template-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="template-search" type="search" placeholder="Search services…" autocomplete="off" spellcheck="false" />
+              <span id="template-count"></span>
+            </div>
+            <div id="template-list" class="template-grid"></div>
+            <p class="help">Catalog from Ferdium recipes (MIT). Services marked URL need your team or server address.</p>
+          </div>
+
+          <div class="field">
+            <label for="service-workspace">Workspace</label>
+            <select id="service-workspace" class="select-input"></select>
+          </div>
+
+          <div class="field">
+            <label>User-Agent</label>
+            <div class="ua-options" id="ua-options">
+              <label class="ua-option">
+                <input type="radio" name="uaPreset" value="default" checked />
+                <span><strong>Default WebKit</strong><small>The stock WKWebView agent</small></span>
+              </label>
+              <label class="ua-option">
+                <input type="radio" name="uaPreset" value="safari" />
+                <span><strong>Safari macOS</strong><small>Required for Google sign-in</small></span>
+              </label>
+              <label class="ua-option">
+                <input type="radio" name="uaPreset" value="chrome" />
+                <span><strong>Chrome macOS</strong><small>Best for WhatsApp &amp; Messages</small></span>
+              </label>
+              <label class="ua-option">
+                <input type="radio" name="uaPreset" value="custom" />
+                <span><strong>Custom</strong><small>Paste your own string</small></span>
+              </label>
+            </div>
+            <div id="custom-ua-wrap" class="custom-ua hidden">
+              <label for="custom-ua">Custom User-Agent</label>
+              <textarea id="custom-ua" rows="3" spellcheck="false" placeholder="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"></textarea>
+            </div>
+            <p class="help">
+              Messages and WhatsApp can reject WebKit's default agent. Chrome macOS is the safest
+              choice. Some sites still block embedded browsers at sign-in.
+            </p>
+          </div>
+
+          <div class="field policy-field">
+            <label>Memory &amp; notifications</label>
+            <div class="policy-checks">
+              <label class="check-row">
+                <input type="checkbox" id="service-hibernate" />
+                <span>Hibernate automatically</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="service-keep-loaded" />
+                <span>Keep loaded (pin)</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="service-muted" />
+                <span>Mute notifications</span>
+              </label>
+            </div>
+            <div class="policy-select-row">
+              <label for="service-policy">Wake / notification policy</label>
+              <select id="service-policy" class="select-input">
+                <option value="manual">Manual — sleep until opened</option>
+                <option value="periodic">Periodic — wake briefly to check</option>
+                <option value="live">Live — stay connected while hidden</option>
+              </select>
+            </div>
+            <p id="service-policy-help" class="help"></p>
+            <p id="service-last-url" class="help hidden"></p>
+          </div>
+
+          <details id="badge-details" class="advanced-details">
+            <summary>Custom unread badge</summary>
+            <div class="advanced-body">
+              <label class="check-row">
+                <input type="checkbox" id="service-show-dot-badge" />
+                <span>Show a dot for dot-only title activity</span>
+              </label>
+              <p class="help">
+                Off by default. Some services keep a dot in the title after you
+                have read everything, which makes a permanent badge.
+              </p>
+              <div class="field">
+                <label for="service-badge-selector">CSS selector</label>
+                <input id="service-badge-selector" type="text" autocomplete="off" spellcheck="false" placeholder=".unread-count" />
+                <p class="help">The element whose text (or <code>data-count</code>) holds the unread count. A non-numeric value becomes a dot.</p>
+              </div>
+              <div class="field">
+                <label for="service-badge-script">Script</label>
+                <textarea id="service-badge-script" rows="3" spellcheck="false" placeholder="return { count: 0, dot: false };"></textarea>
+                <p class="help">Optional and runs inside this service's page only. Return <code>{ count, dot }</code>; it cannot call Kestrel or read app data. Title parsing stays the fallback.</p>
+              </div>
+            </div>
+          </details>
+
+          <p id="form-error" class="form-error hidden" role="alert"></p>
+        </div>
+
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="service-dialog">Cancel</button>
+          <button type="submit" class="btn primary" id="service-save">Add service</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="dialog dialog-sm">
+      <form id="confirm-form" class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="confirm-title">Remove service?</h2>
+            <p class="dialog-subtitle" id="confirm-subtitle">Its WebKit profile stays on disk until you delete it manually.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="confirm-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <p id="confirm-text" class="confirm-text"></p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="confirm-dialog">Cancel</button>
+          <button type="button" class="btn danger" id="confirm-remove">Remove</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="error-dialog" class="dialog dialog-sm">
+      <form id="error-form" class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="error-title">Something went wrong</h2>
+            <p id="error-subtitle" class="dialog-subtitle">The rest of Kestrel keeps running.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="error-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <p id="error-text" class="confirm-text"></p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn primary hidden" id="notice-fix">Switch to Safari macOS</button>
+          <button type="button" class="btn ghost hidden" id="notice-external">Open in browser</button>
+          <button type="button" class="btn ghost" data-close="error-dialog">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="service-menu" class="context-menu hidden" role="menu" aria-label="Service actions">
+      <button type="button" class="menu-item" data-menu-action="toggle-sleep">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.4 14.4A8 8 0 0 1 9.6 3.6 8 8 0 1 0 20.4 14.4Z" />
+        </svg>
+        <span id="menu-sleep-label">Hibernate</span>
+      </button>
+      <button type="button" class="menu-item" data-menu-action="toggle-mute">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+          <path d="m16 9 5 6M21 9l-5 6" />
+        </svg>
+        <span id="menu-mute-label">Mute notifications</span>
+      </button>
+      <button type="button" class="menu-item" data-menu-action="icon">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <path d="m21 15-5-5L5 21" />
+        </svg>
+        <span>Change icon…</span>
+      </button>
+      <button type="button" class="menu-item" data-menu-action="refresh-icon">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        <span>Refresh favicon</span>
+      </button>
+      <button type="button" class="menu-item" data-menu-action="toggle-toolbar">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="M3 9h18" />
+        </svg>
+        <span id="menu-toolbar-label">Hide navigation bar</span>
+      </button>
+      <div class="menu-sep"></div>
+      <button type="button" class="menu-item" data-menu-action="edit">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+        <span>Edit service</span>
+      </button>
+      <button type="button" class="menu-item danger" data-menu-action="delete">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+        <span>Remove service</span>
+      </button>
+    </div>
+
+    <dialog id="settings-dialog" class="dialog">
+      <form id="settings-form" class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Settings</h2>
+            <p class="dialog-subtitle">Memory, background, and badge behavior.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="settings-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="setting-row accent-setting">
+            <div>
+              <strong>Accent color</strong>
+              <p>Buttons, selected rows, focus rings, and badges use this color.</p>
+            </div>
+            <div class="accent-control">
+              <div id="accent-presets" class="accent-presets" role="radiogroup" aria-label="Accent color"></div>
+              <span id="accent-name" class="accent-name">Light Blue</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Launch at login</strong>
+              <p>Open Kestrel automatically when you sign in to this Mac.</p>
+            </div>
+            <input type="checkbox" id="setting-launch-login" class="switch" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Auto-hibernate inactive services</strong>
+              <p>Unload a service after the idle timeout. The active service stays loaded unless memory is critical.</p>
+            </div>
+            <input type="checkbox" id="setting-auto-hibernate" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Idle timeout</strong>
+              <p>How long an inactive service stays loaded.</p>
+            </div>
+            <select id="setting-idle-seconds" class="select-input compact-select">
+              <option value="10">10 seconds</option>
+              <option value="30">30 seconds</option>
+              <option value="60">1 minute</option>
+              <option value="300">5 minutes</option>
+              <option value="600">10 minutes</option>
+              <option value="1800">30 minutes</option>
+              <option value="3600">1 hour</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Hibernate on startup</strong>
+              <p>Show non-active, non-Live, non-pinned services as sleeping at launch. Only the active service, Live services, and pinned services are preloaded.</p>
+            </div>
+            <input type="checkbox" id="setting-hibernate-startup" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Expand webview into title bar</strong>
+              <p>When a service hides its navigation bar, let the page fill the title-bar area under the traffic lights. Services that show the navigation bar keep the normal top bar. The macOS menu bar is unchanged; use full screen to hide it.</p>
+            </div>
+            <input type="checkbox" id="setting-full-bleed" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Maximum inactive views</strong>
+              <p>LRU cap. 0 means only the active service stays loaded. Pinned and media-playing views are protected.</p>
+            </div>
+            <div class="number-wrap">
+              <input type="number" id="setting-max-loaded" class="number-input" min="0" max="8" step="1" />
+              <span>views</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>macOS memory guard</strong>
+              <p>Hibernate idle LRU views under memory pressure, escalating at 12%, 7%, and 4% available.</p>
+            </div>
+            <input type="checkbox" id="setting-memory-guard" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Hibernate active under critical pressure</strong>
+              <p>At under 4% available, unload even the active service and show its sleeping screen.</p>
+            </div>
+            <input type="checkbox" id="setting-active-pressure" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Suspend in the background</strong>
+              <p>After 30 seconds without focus, unload services. Live services and pins are exempt unless memory is pressured.</p>
+            </div>
+            <input type="checkbox" id="setting-suspend-background" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Periodic check interval</strong>
+              <p>Only services set to Periodic use this. Checks are staggered and one at a time.</p>
+            </div>
+            <div class="number-wrap">
+              <input type="number" id="setting-periodic-minutes" class="number-input" min="1" max="60" step="1" />
+              <span>min</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Periodic check window</strong>
+              <p>How long a temporary poll view stays awake to read unread/notification state.</p>
+            </div>
+            <div class="number-wrap">
+              <input type="number" id="setting-periodic-window" class="number-input" min="10" max="120" step="5" />
+              <span>sec</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Show unread count on Dock</strong>
+              <p>Aggregate non-muted service badges onto the Kestrel app icon.</p>
+            </div>
+            <input type="checkbox" id="setting-dock-badge" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Do Not Disturb now</strong>
+              <p>Suppress native notifications until you turn this off. Badges keep updating.</p>
+            </div>
+            <input type="checkbox" id="setting-global-dnd" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Scheduled Do Not Disturb</strong>
+              <p>Suppress native notifications during this daily window. Badges keep updating.</p>
+            </div>
+            <input type="checkbox" id="setting-dnd-enabled" class="switch" />
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>DND hours</strong>
+              <p>Overnight ranges such as 22:00 to 07:00 are supported.</p>
+            </div>
+            <div class="dnd-times">
+              <input type="time" id="setting-dnd-start" class="time-input" />
+              <span>to</span>
+              <input type="time" id="setting-dnd-end" class="time-input" />
+            </div>
+          </div>
+          <div class="setting-actions">
+            <button type="button" class="btn ghost" id="hibernate-inactive-now">Hibernate inactive services now</button>
+            <p id="hibernate-status" class="help"></p>
+          </div>
+
+          <div class="setting-row setting-row-stack">
+            <div>
+              <strong>Updates</strong>
+              <p>Kestrel checks GitHub Releases for signed updates. Current version <span id="app-version">—</span>.</p>
+            </div>
+            <div class="setting-button-row">
+              <button type="button" class="btn ghost" id="check-updates">Check for updates</button>
+            </div>
+            <p id="update-check-status" class="help"></p>
+          </div>
+
+          <div class="setting-row setting-row-stack">
+            <div>
+              <strong>Backup &amp; restore</strong>
+              <p>Export services, workspaces, and settings as JSON. Importing replaces the current configuration and restarts Kestrel.</p>
+            </div>
+            <div class="setting-button-row">
+              <button type="button" class="btn ghost" id="export-config">Export…</button>
+              <button type="button" class="btn ghost" id="import-config">Import…</button>
+            </div>
+            <p id="config-transfer-status" class="help"></p>
+          </div>
+
+          <div class="setting-row setting-row-stack">
+            <div>
+              <strong>Diagnostics</strong>
+              <p>Copy a report with version, paths, service counts, policies, memory, and settings. Page content and cookies are not included.</p>
+            </div>
+            <div class="setting-button-row">
+              <button type="button" class="btn ghost" id="copy-diagnostics">Copy diagnostics</button>
+              <button type="button" class="btn ghost" id="open-config-folder">Open config folder</button>
+            </div>
+            <p id="diagnostics-status" class="help"></p>
+          </div>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="settings-dialog">Cancel</button>
+          <button type="submit" class="btn primary" id="settings-save">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="icon-dialog" class="dialog dialog-sm">
+      <form id="icon-form" class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Service icon</h2>
+            <p class="dialog-subtitle">Favicon, image URL, or a local file.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="icon-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="icon-preview-row">
+            <div id="icon-preview" class="icon-preview">?</div>
+            <div class="icon-preview-meta">
+              <strong id="icon-service-name">Service</strong>
+              <span id="icon-mode-label">Automatic favicon</span>
+            </div>
+          </div>
+          <div class="icon-mode-grid" id="icon-mode-grid">
+            <button type="button" class="icon-mode-btn" data-icon-mode="auto">Automatic</button>
+            <button type="button" class="icon-mode-btn" data-icon-mode="url">Image URL</button>
+            <button type="button" class="icon-mode-btn" data-icon-mode="file">Local file</button>
+          </div>
+          <div id="icon-url-wrap" class="field hidden">
+            <label for="icon-url">Image URL</label>
+            <input id="icon-url" type="text" placeholder="https://example.com/icon.png" spellcheck="false" />
+          </div>
+          <div id="icon-file-wrap" class="field hidden">
+            <input id="icon-file" type="file" accept=".png,.svg,.icns,image/png,image/svg+xml" hidden />
+            <button type="button" class="btn ghost" id="icon-file-button">Choose PNG, SVG, or ICNS…</button>
+            <p id="icon-file-name" class="help"></p>
+          </div>
+          <p class="help">
+            Automatic favicons are fetched from the service origin and cached in
+            the app data folder. Local images are copied or converted to PNG and
+            cached there too.
+          </p>
+          <p id="icon-error" class="form-error hidden" role="alert"></p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="icon-dialog">Cancel</button>
+          <button type="submit" class="btn primary" id="icon-save">Save icon</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="quick-switch" class="quick-switch-dialog" aria-label="Quick switch">
+      <div class="quick-switch-panel">
+        <div class="quick-switch-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="quick-switch-input" type="text" placeholder="Switch to a service…" autocomplete="off" spellcheck="false" />
+          <kbd>esc</kbd>
+        </div>
+        <div id="quick-switch-list" class="quick-switch-list" role="listbox" aria-label="Services"></div>
+        <div class="quick-switch-foot">
+          <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+          <span><kbd>↵</kbd> open</span>
+          <span><kbd>esc</kbd> close</span>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="workspaces-dialog" class="dialog dialog-sm">
+      <div class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Workspaces</h2>
+            <p class="dialog-subtitle">Switching unloads the previous workspace unless services are pinned.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="workspaces-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div id="workspace-list" class="workspace-list"></div>
+          <div class="workspace-add-row">
+            <input id="workspace-name" type="text" maxlength="64" placeholder="New workspace name" autocomplete="off" />
+            <button type="button" id="workspace-create" class="btn primary">Add</button>
+          </div>
+          <p class="help">Services in the old workspace are hibernated unless pinned; Live services follow the same rule.</p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="workspaces-dialog">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="workspace-rename-dialog" class="dialog dialog-sm">
+      <form id="workspace-rename-form" class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Rename workspace</h2>
+            <p class="dialog-subtitle">Only the label changes; services stay in place.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="workspace-rename-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div class="field">
+            <label for="workspace-rename-name">Name</label>
+            <input id="workspace-rename-name" type="text" maxlength="64" autocomplete="off" required />
+          </div>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="workspace-rename-dialog">Cancel</button>
+          <button type="submit" id="workspace-rename-save" class="btn primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="memory-dialog" class="dialog">
+      <div class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Memory governor</h2>
+            <p class="dialog-subtitle">Loaded views, LRU order, media, and memory pressure.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="memory-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body memory-body">
+          <div class="memory-summary">
+            <div class="memory-stat">
+              <span>Available</span>
+              <strong id="memory-available">—</strong>
+              <small id="memory-available-detail"></small>
+            </div>
+            <div class="memory-stat">
+              <span>Guard</span>
+              <strong id="memory-level" class="memory-level normal">normal</strong>
+              <small id="memory-level-detail"></small>
+            </div>
+            <div class="memory-stat">
+              <span>Loaded</span>
+              <strong id="memory-loaded">0</strong>
+              <small>active + hidden</small>
+            </div>
+            <div class="memory-stat">
+              <span>Sleeping</span>
+              <strong id="memory-sleeping">0</strong>
+              <small>views released</small>
+            </div>
+          </div>
+          <p id="memory-last-action" class="help"></p>
+
+          <div class="memory-table-head">
+            <span>Service</span>
+            <span>State</span>
+            <span>Policy</span>
+            <span>Media</span>
+          </div>
+          <div id="memory-list" class="memory-list"></div>
+
+          <p class="help">
+            LRU order is oldest loaded first. Pinned and media-playing views are protected.
+            Live services keep WebKit running while hidden; Periodic services wake one at a
+            time for a short poll window; Manual services stay asleep until opened.
+          </p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" id="memory-sleep-inactive">Sleep inactive</button>
+          <button type="button" class="btn ghost" data-close="memory-dialog">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="update-dialog" class="dialog dialog-sm">
+      <div class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Update available</h2>
+            <p class="dialog-subtitle">Signed updates are downloaded from GitHub Releases.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="update-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <p id="update-summary" class="confirm-text"></p>
+          <p id="update-notes" class="help update-notes"></p>
+          <p id="update-status" class="help"></p>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost" data-close="update-dialog">Later</button>
+          <button type="button" class="btn primary" id="install-update">Install update</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="boot" class="boot" role="status" aria-live="polite">
+      <div class="boot-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3.5" />
+          <path d="M3 9h18" />
+          <path d="M8 9v11" />
+        </svg>
+      </div>
+      <div class="boot-label">Starting Kestrel…</div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

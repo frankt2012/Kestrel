@@ -89,7 +89,10 @@ universal macOS app, signs it, notarizes it, generates updater artifacts, and
 attaches them to the draft release. The unsigned path does the same without
 Apple signing; the DMG then needs the first-launch workaround described in the
 README and release notes. In both cases `latest.json` is uploaded by
-`tauri-action` so the updater endpoint can resolve it.
+`tauri-action` so the updater endpoint can resolve it, and the workflow uploads
+a `SHA256SUMS.txt` covering the DMG and updater archive. If
+`TAURI_SIGNING_PRIVATE_KEY` is missing, the workflow stops early with an error
+instead of producing an unverifiable update.
 
 ## Local unsigned release build
 

@@ -32,6 +32,7 @@ jobs:
     env:
       # Evaluate once so the optional Apple steps share the same decision.
       HAS_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
+      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +47,12 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Check updater signing key
+        if: env.HAS_UPDATER_KEY != 'true'
+        run: |
+          echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD repository secrets before releasing."
+          exit 1
 
       - name: Release mode
         run: |
@@ -112,3 +119,14 @@ jobs:
           tauriScript: npm run tauri
           args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
           uploadUpdaterJson: true
+
+      - name: Upload checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          BUNDLE=target/universal-apple-darwin/release/bundle
+          cd "$BUNDLE"
+          shasum -a 256 dmg/*.dmg macos/*.app.tar.gz > SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber

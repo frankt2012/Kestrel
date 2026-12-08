@@ -10,7 +10,7 @@ A native macOS workspace for the web apps you live in — Gmail, Discord, Slack,
 WhatsApp, Notion, and anything else with a URL — built with **Tauri v2**,
 **Rust**, and Apple's **WKWebView**.
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS%20universal-0a84ff?logo=apple&logoColor=white)](https://github.com/frankt2012/kestrel/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/Download-macOS%20universal-0a84ff?logo=apple&logoColor=white)](https://github.com/frankt2012/Kestrel/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f.svg)](LICENSE)
 [![Built with AI](https://img.shields.io/badge/built%20with-AI%20assistance-8b5cf6.svg)](#ai-assistance)
 
@@ -23,7 +23,7 @@ WhatsApp, Notion, and anything else with a URL — built with **Tauri v2**,
 The latest build is a **universal macOS app** for Apple Silicon and Intel Macs.
 It requires **macOS 14 Sonoma or newer**.
 
-**[Download the latest DMG from Releases →](https://github.com/frankt2012/kestrel/releases/latest)**
+**[Download the latest DMG from Releases →](https://github.com/frankt2012/Kestrel/releases/latest)**
 
 1. Open the DMG and drag **Kestrel** into **Applications**.
 2. Launch it. This build is **not notarized yet**, so macOS may block the first
@@ -319,24 +319,34 @@ initial-letter tile.
 
 ## Packaging and releases
 
-A normal `cargo tauri build` produces an ad-hoc local build. Distribution
-builds must be signed with a **Developer ID Application** certificate and
-notarized; see [`docs/release.md`](docs/release.md) for the certificate,
-notarization, updater-key, GitHub Actions, and verification steps.
+A normal `cargo tauri build` produces an ad-hoc local build. Public releases
+have two supported modes:
+
+- **Unsigned (free):** an ad-hoc signed universal DMG. Users apply the
+  documented first-launch Gatekeeper workaround. This is how 0.1.0 ships.
+- **Signed and notarized:** requires a **Developer ID Application** certificate
+  from the paid Apple Developer Program plus notarization credentials.
+
+The GitHub Actions workflow chooses the mode automatically: if the
+`APPLE_CERTIFICATE` secret is present it signs and notarizes, otherwise it
+uploads an unsigned build. The updater key is required either way.
 
 ```bash
 # Local development build (no updater key required)
 cargo tauri build
 
-# Signed/notarized/updater-enabled release (Apple + updater env vars required)
+# Local release build (updater artifacts; ad-hoc signed without Apple vars)
 cargo tauri build \
   --target universal-apple-darwin \
   --config src-tauri/tauri.release.conf.json
 ```
 
+See [`docs/release.md`](docs/release.md) for the updater key, optional Apple
+certificate, notarization, GitHub Actions secrets, and verification steps.
+
 The release workflow is in `.github/workflows/release.yml`. The updater
 endpoint targets
-`https://github.com/frankt2012/kestrel/releases/latest/download/latest.json`;
+`https://github.com/frankt2012/Kestrel/releases/latest/download/latest.json`;
 change it in `src-tauri/tauri.conf.json` if the repository name differs.
 
 ---

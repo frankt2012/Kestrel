@@ -5,18 +5,24 @@
 The updater endpoint in `src-tauri/tauri.conf.json` currently points at:
 
 ```
-https://github.com/frankt2012/kestrel/releases/latest/download/latest.json
+https://github.com/frankt2012/Kestrel/releases/latest/download/latest.json
 ```
 
-If the repository is renamed, change that URL too. The release workflow lives at
-`.github/workflows/release.yml` and assumes the Kestrel repository root.
+If the repository is renamed, the URL keeps working because GitHub repo names
+are case-insensitive. The canonical name is now `frankt2012/Kestrel`. The release
+workflow lives at `.github/workflows/release.yml` and assumes the Kestrel
+repository root.
 
-## Required Apple credentials
+## Apple credentials (optional)
 
-Signing a public build needs a **Developer ID Application** certificate, not an
-Apple Development certificate. This machine currently has only an Apple
-Development identity, which can run locally but cannot produce a
-Gatekeeper-accepted distribution.
+Signed and notarized distribution needs a **Developer ID Application**
+certificate (an Apple Developer Program membership, currently 99 USD/year), not
+an Apple Development certificate. Without it, the release workflow still builds
+an **unsigned ad-hoc** universal app, and users apply the documented first-launch
+Gatekeeper workaround. Auto-updates are unaffected because they use the
+minisign key, not Apple notarization.
+
+If you get a Developer ID certificate:
 
 1. In the Apple Developer portal, create **Developer ID Application**.
 2. Install the certificate and its private key in the login keychain.
@@ -49,11 +55,24 @@ Then copy the new `.key.pub` contents into `plugins.updater.pubkey`.
 ## GitHub Actions secrets
 
 The workflow can also be started manually from **Actions → release →
-Run workflow**. Until the secrets below exist, a real release will fail; the
-current 0.1.0 release was built locally with an ad-hoc signature and the updater
-key.
+Run workflow**. It creates a draft release; publish it after verifying the
+assets, otherwise `/releases/latest/download/latest.json` stays unavailable.
 
-Add these repository secrets:
+### Always required
+
+These two secrets are enough for an **unsigned** release. They sign the updater
+archive so existing installs can verify updates.
+
+| Secret | Value |
+| --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | contents of `~/.tauri/kestrel-updater.key` |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | contents of `~/.tauri/kestrel-updater-password` |
+
+### Optional: signed and notarized
+
+Add these too to let the workflow import a Developer ID certificate, sign the
+app, and notarize it. If `APPLE_CERTIFICATE` is absent, the workflow
+automatically takes the unsigned path.
 
 | Secret | Value |
 | --- | --- |
@@ -64,15 +83,29 @@ Add these repository secrets:
 | `APPLE_PASSWORD` | App-specific password for notarization |
 | `APPLE_TEAM_ID` | Apple Developer Team ID |
 | `KEYCHAIN_PASSWORD` | arbitrary password for the CI build keychain |
-| `TAURI_SIGNING_PRIVATE_KEY` | contents of `~/.tauri/kestrel-updater.key` |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | contents of `~/.tauri/kestrel-updater-password` |
 
-The workflow imports the certificate into a temporary keychain, builds a
+The signed path imports the certificate into a temporary keychain, builds a
 universal macOS app, signs it, notarizes it, generates updater artifacts, and
-attaches them to a draft GitHub release. `latest.json` is uploaded by
-`tauri-action` so the updater endpoint can resolve it. The workflow creates a
-**draft** release first; publish it after verifying the assets and signatures,
-otherwise `/releases/latest/download/latest.json` stays unavailable.
+attaches them to the draft release. The unsigned path does the same without
+Apple signing; the DMG then needs the first-launch workaround described in the
+README and release notes. In both cases `latest.json` is uploaded by
+`tauri-action` so the updater endpoint can resolve it.
+
+## Local unsigned release build
+
+This is how 0.1.0 was built. Only the updater key is needed:
+
+```bash
+export TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/kestrel-updater.key"
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat "$HOME/.tauri/kestrel-updater-password")"
+
+cargo tauri build \
+  --target universal-apple-darwin \
+  --config src-tauri/tauri.release.conf.json
+```
+
+The app is ad-hoc signed. Users install it with the right-click **Open** or
+`xattr -dr com.apple.quarantine /Applications/Kestrel.app` workaround.
 
 ## Local signed test build
 

@@ -59,7 +59,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFCQUMzOUI3QjUzQzg2RTMKUldUamhqeTF0em1zRzhxU205YWcvNzJ5a2dudmo1b0lDY0dZeHIraG5qTnV5b0xpRXJSYjRYN20K",
       "endpoints": [
-        "https://github.com/frankt2012/kestrel/releases/latest/download/latest.json"
+        "https://github.com/frankt2012/Kestrel/releases/latest/download/latest.json"
       ]
     }
   }

@@ -1,7 +1,14 @@
 # Kestrel release workflow.
 #
-# This workflow builds a signed, notarized, universal macOS release and uploads
-# the DMG, updater artifacts, and latest.json to a draft GitHub Release.
+# Builds a universal macOS release and uploads the DMG, updater artifacts, and
+# latest.json to a draft GitHub Release.
+#
+# - If APPLE_CERTIFICATE is present, the app is Developer ID signed and
+#   notarized.
+# - If it is absent, the app is built ad-hoc signed (unsigned) so free releases
+#   still work; users keep the documented Gatekeeper workaround.
+#
+# Updater signing is always required so auto-updates can be verified.
 # It runs for v* tags and can also be started manually.
 
 name: release
@@ -22,6 +29,9 @@ permissions:
 jobs:
   macos:
     runs-on: macos-latest
+    env:
+      # Evaluate once so the optional Apple steps share the same decision.
+      HAS_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,7 +47,16 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Release mode
+        run: |
+          if [ "$HAS_APPLE_CERTIFICATE" = "true" ]; then
+            echo "Apple certificate found: building a signed and notarized release."
+          else
+            echo "No Apple certificate: building an unsigned (ad-hoc) release."
+          fi
+
       - name: Import Developer ID certificate
+        if: env.HAS_APPLE_CERTIFICATE == 'true'
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -55,6 +74,7 @@ jobs:
             -s -k "$KEYCHAIN_PASSWORD" build.keychain
 
       - name: Build signed, notarized, updater-enabled release
+        if: env.HAS_APPLE_CERTIFICATE == 'true'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,6 +89,24 @@ jobs:
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
           releaseName: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}"
           releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. See the assets below for the DMG, updater files, and checksums."
+          releaseDraft: true
+          prerelease: false
+          tauriScript: npm run tauri
+          args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
+          uploadUpdaterJson: true
+
+      - name: Build unsigned, updater-enabled release
+        if: env.HAS_APPLE_CERTIFICATE != 'true'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: .
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}"
+          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. Unsigned ad-hoc build; see the README for first-launch instructions. Assets include the DMG, updater files, and checksums."
           releaseDraft: true
           prerelease: false
           tauriScript: npm run tauri

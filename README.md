@@ -128,8 +128,7 @@ WebKit ships with macOS; there is no Chromium or Electron runtime to download.
 ## Quick start
 
 ```bash
-# From this folder
-cd webdeck
+# From the repository root
 
 npm install
 
@@ -156,7 +155,7 @@ Production bundle:
 cargo tauri build
 ```
 
-This produces `src-tauri/target/release/bundle/macos/Kestrel.app` and a DMG.
+This produces `target/release/bundle/macos/Kestrel.app` and a DMG.
 See **Packaging a DMG** below for universal builds, signing, notarization, and
 WKWebView caveats.
 
@@ -355,9 +354,9 @@ cargo tauri build --target universal-apple-darwin
 cargo tauri build --bundles dmg
 ```
 
-Outputs are under `src-tauri/target/release/bundle/`:
+Outputs are under `target/release/bundle/`:
 `macos/Kestrel.app` and `dmg/Kestrel_<version>_<arch>.dmg`. Universal builds
-use `src-tauri/target/universal-apple-darwin/release/bundle/`. `beforeBuildCommand`
+use `target/universal-apple-darwin/release/bundle/`. `beforeBuildCommand`
 runs `npm run build` automatically, so the Vite bundle in `dist/` is rebuilt
 first.
 
@@ -410,7 +409,7 @@ For local testing of a quarantined build:
 ## Project layout
 
 ```
-webdeck/
+.
 ├── index.html                 # Shell chrome (sidebar, top bar, dialogs)
 ├── src/
 │   ├── main.ts                # Shell behaviour + Tauri IPC
@@ -436,8 +435,8 @@ webdeck/
 ```
 
 The Rust crate lives in a small Cargo workspace at the project root so that
-`cargo check`, `cargo clippy`, and `cargo fmt` work from `webdeck/` as well as
-from `src-tauri/`.
+`cargo check`, `cargo clippy`, and `cargo fmt` work from the repository root as
+well as from `src-tauri/`.
 
 ---
 

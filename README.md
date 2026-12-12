@@ -105,6 +105,14 @@ different webview layer, but the shell, service model, memory governor,
 workspaces, and settings are designed to carry over. There is no release date
 yet.
 
+The cross-platform milestone will also include a **graphics performance and
+energy pass**. That means validating GPU acceleration and hardware video decode
+on WebView2 and WebKitGTK, profiling canvas/WebGL workloads and high-refresh
+displays, and providing a documented software-rendering fallback for Linux
+driver configurations that cannot use the GPU path. This is platform tuning,
+not a user-facing “GPU acceleration” feature: on macOS, WebKit already renders
+through its GPU process, Core Animation, and Metal.
+
 ## License
 
 Kestrel is released under the **MIT License**. See [LICENSE](LICENSE).
@@ -1109,6 +1117,10 @@ fallback only if Safari is also rejected. See the Google section above.
   Touch ID, and **Windows and Linux ports**. The cross-platform work will
   replace WKWebView with a portable webview layer while keeping the same shell,
   service model, memory governor, and workspaces.
+- **Cross-platform graphics and energy pass:** validate GPU acceleration,
+  hardware video decode, high-refresh rendering, and software-rendering
+  fallbacks on WebView2 and WebKitGTK. This is platform tuning, not a separate
+  GPU feature.
 
 ---
 

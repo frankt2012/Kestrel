@@ -9,9 +9,11 @@ versioning.
   expanded sidebar, with a lifted row preview, drop markers, auto-scroll, and
   no interference from the native window drag region.
 - **Move up** / **Move down** added to the service context menu.
-- The top bar is draggable across the empty area of the URL pill, and
-  full-bleed views that hide the top bar keep a full-width draggable title-bar
-  strip.
+- The top bar is draggable across the empty area of the URL pill, with a
+  manual native drag path so window dragging stays reliable.
+- Full-bleed views that hide the top bar keep filling the window to the top
+  edge while a native transparent drag strip over the top 28 px still moves the
+  window and double-click-zooms it.
 
 ## 0.1.0 — 2026-12-08
 

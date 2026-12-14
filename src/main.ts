@@ -393,6 +393,14 @@ function syncFullBleed(): void {
   app.classList.toggle("full-bleed", state.settings.fullBleed);
 }
 
+function syncTopDragStrip(): void {
+  // Full-bleed + hidden top bar lets the native service view fill the window
+  // to the top edge; a native transparent strip handles window dragging there.
+  void invoke("set_drag_strip", { active: immersionActive() }).catch((error) => {
+    console.warn("Could not update the top drag strip", error);
+  });
+}
+
 function immersionActive(): boolean {
   const active = state.services.find(
     (service) => service.id === state.activeServiceId,
@@ -702,6 +710,7 @@ function applySnapshot(snapshot: Snapshot): void {
   syncSidebarWidth();
   renderWorkspaceUi();
   syncToolbar();
+  syncTopDragStrip();
   renderSidebar();
   renderTopbar();
   if (quickSwitchDialog.open) renderQuickSwitch();
@@ -2408,6 +2417,27 @@ function wireEvents(): void {
       [ids[index], ids[swapIndex]] = [ids[swapIndex], ids[index]];
       void reorderIds(ids, id);
     }
+  });
+
+  document.addEventListener("mousedown", (event) => {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    if (
+      target.closest(
+        "button, a, input, textarea, select, label, summary, [contenteditable='true']",
+      )
+    ) {
+      return;
+    }
+    if (target.closest(".service-item")) return;
+    const tabbable = target.closest<HTMLElement>("[tabindex]");
+    if (tabbable && tabbable.getAttribute("tabindex") !== "-1") return;
+    if (!target.closest("[data-drag-region]")) return;
+    event.preventDefault();
+    void invoke("begin_window_drag", { doubleClick: event.detail === 2 }).catch((error) => {
+      console.warn("Could not start window drag", error);
+    });
   });
 
   serviceList.addEventListener("mousedown", (event) => {

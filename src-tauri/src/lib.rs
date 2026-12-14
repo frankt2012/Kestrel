@@ -1,5 +1,7 @@
 mod commands;
 mod config;
+#[cfg(target_os = "macos")]
+mod drag_strip;
 mod governor;
 mod icons;
 mod menu;
@@ -69,6 +71,9 @@ pub fn run() {
             notifications::install(app.handle().clone());
             commands::sync_autostart(app.handle(), launch_at_login);
 
+            #[cfg(target_os = "macos")]
+            drag_strip::install(app.handle());
+
             icons::spawn_startup_fetch(app.handle().clone());
             governor::spawn(app.handle().clone());
             power::install(app.handle().clone());
@@ -80,6 +85,10 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::Focused(focused) => {
                 commands::handle_window_focus(window.app_handle(), *focused);
+            }
+            tauri::WindowEvent::Resized(_) => {
+                #[cfg(target_os = "macos")]
+                drag_strip::refresh(window.app_handle());
             }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 // Closing the window is a background action: keep Live and
@@ -124,6 +133,8 @@ pub fn run() {
             commands::clear_service_data,
             commands::set_bounds,
             commands::set_overlay_hidden,
+            commands::set_drag_strip,
+            commands::begin_window_drag,
             commands::go_back,
             commands::go_forward,
             commands::reload_service,

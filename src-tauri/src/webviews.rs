@@ -1383,6 +1383,9 @@ impl WebviewManager {
                 )
             })?;
 
+        #[cfg(target_os = "macos")]
+        crate::drag_strip::refresh(app);
+
         self.apply_bounds(&webview);
         let _ = webview.set_zoom(service.zoom_level);
         webviews.insert(service.id.clone(), webview.clone());

@@ -2421,15 +2421,6 @@ body.service-reordering .empty-state {
   display: block;
   flex: 0 0 28px;
   height: 28px;
-  background:
-    linear-gradient(
-      90deg,
-      var(--sidebar-bg) 0,
-      var(--sidebar-bg) var(--sidebar-w),
-      var(--bg) var(--sidebar-w),
-      var(--bg) 100%
-    );
-  box-shadow: inset 0 -1px 0 var(--border-subtle);
 }
 
 .titlebar-drag {

@@ -1296,6 +1296,26 @@ pub fn set_overlay_hidden(state: State<'_, AppState>, hidden: bool) -> Result<()
     Ok(())
 }
 
+/// Enables the native top-edge drag strip used when a full-bleed service fills
+/// the window to the top.
+#[tauri::command]
+pub fn set_drag_strip(app: tauri::AppHandle, active: bool) {
+    #[cfg(target_os = "macos")]
+    crate::drag_strip::set_visible(&app, active);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, active);
+}
+
+/// Starts moving the window from an HTML drag region. `double_click` toggles
+/// window zoom instead, matching the system title-bar behavior.
+#[tauri::command]
+pub fn begin_window_drag(app: tauri::AppHandle, double_click: bool) {
+    #[cfg(target_os = "macos")]
+    crate::drag_strip::begin_drag(&app, double_click);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, double_click);
+}
+
 fn with_active<F>(state: &AppState, action: F) -> Result<(), String>
 where
     F: FnOnce(&WebviewManager, &Service) -> Result<(), String>,

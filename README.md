@@ -183,10 +183,11 @@ WKWebView caveats.
   and Settings buttons; labels appear only when expanded.
 - Drag anywhere on the top bar (including the Kestrel wordmark and the empty
   space in the URL pill) to move the window. The URL text itself is the copy
-  control. When a full-bleed service hides the top bar, a slim full-width title
-  bar strip remains draggable across the top of the window. The first click on
-  an inactive window is accepted, so controls respond immediately after
-  switching apps.
+  control. When a full-bleed service hides the top bar, the page fills the
+  window to the very top edge and a transparent full-width drag strip over the
+  top 28 px still moves the window (double-click zooms). The first click on an
+  inactive window is accepted, so controls respond immediately after switching
+  apps.
 - Back, Forward, Reload, Home, Copy URL, and Open in default browser from the
   compact top bar. Reload spins its icon while a page is loading.
 - Add, edit, delete, and drag-reorder services — grab an icon in the compact
@@ -1016,9 +1017,10 @@ state lives in the JSON config above.
 **The window won't move**
 Drag the top bar itself — including the Kestrel wordmark and the empty area of
 the URL pill. Buttons and the URL text/copy control intentionally do not start
-a drag. If a full-bleed service hides the top bar, drag the slim title bar strip
-that spans the top of the window. The first click on an inactive window is
-accepted (`acceptFirstMouse`), so you do not need to click twice.
+a drag. If a full-bleed service hides the top bar, the page still fills to the
+top; drag the transparent strip across the top 28 px of the window. The first
+click on an inactive window is accepted (`acceptFirstMouse`), so you do not
+need to click twice.
 
 **Back / Forward / Home seem to do nothing**
 Back and Forward need page history; opening a service directly may leave none.

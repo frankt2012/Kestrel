@@ -181,13 +181,18 @@ WKWebView caveats.
   space. Toggle it with the **Collapse/Expand** row at the bottom of the
   sidebar, or **⌘B**. The rail keeps service icons, unread badges, add, Memory,
   and Settings buttons; labels appear only when expanded.
-- Drag anywhere on the top bar (including the Kestrel wordmark) to move the
-  window. The first click on an inactive window is accepted, so controls
-  respond immediately after switching apps.
+- Drag anywhere on the top bar (including the Kestrel wordmark and the empty
+  space in the URL pill) to move the window. The URL text itself is the copy
+  control. When a full-bleed service hides the top bar, a slim full-width title
+  bar strip remains draggable across the top of the window. The first click on
+  an inactive window is accepted, so controls respond immediately after
+  switching apps.
 - Back, Forward, Reload, Home, Copy URL, and Open in default browser from the
   compact top bar. Reload spins its icon while a page is loading.
-- Add, edit, delete, and drag-reorder services. Everything is saved to a JSON
-  config file.
+- Add, edit, delete, and drag-reorder services — grab an icon in the compact
+  rail or a row in the expanded sidebar and drop it where you want. The
+  right-click menu also has **Move up** / **Move down**, and **Option+↑/↓**
+  reorders the focused service. Everything is saved to a JSON config file.
 - Pick a User-Agent preset per service: **Default WebKit**, **Safari macOS**,
   **Chrome macOS**, or a **custom** string.
 - Switch services with **⌘1 … ⌘9** and reload with **⌘R** even while a service
@@ -1009,9 +1014,11 @@ Window geometry is not persisted in Stage 2; quit and relaunch. Service/UI
 state lives in the JSON config above.
 
 **The window won't move**
-Drag the top bar itself — including the Kestrel wordmark. Buttons and the URL
-field intentionally do not start a drag. The first click on an inactive window
-is accepted (`acceptFirstMouse`), so you do not need to click twice.
+Drag the top bar itself — including the Kestrel wordmark and the empty area of
+the URL pill. Buttons and the URL text/copy control intentionally do not start
+a drag. If a full-bleed service hides the top bar, drag the slim title bar strip
+that spans the top of the window. The first click on an inactive window is
+accepted (`acceptFirstMouse`), so you do not need to click twice.
 
 **Back / Forward / Home seem to do nothing**
 Back and Forward need page history; opening a service directly may leave none.

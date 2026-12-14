@@ -238,27 +238,48 @@ kbd {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 7px;
   min-width: 0;
   height: 28px;
   margin: 0 6px;
-  padding: 0 10px;
+  padding: 0 4px;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: rgba(0, 0, 0, 0.18);
   color: var(--muted);
-  text-align: left;
   transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
 }
 
-.url-pill:hover:not(:disabled) {
+.url-pill:hover:not(.disabled) {
   border-color: var(--border-strong);
   background: rgba(255, 255, 255, 0.035);
   color: var(--text-soft);
 }
 
-.url-pill:disabled {
+.url-pill.disabled {
   opacity: 0.65;
+}
+
+/* Only the lock + URL text are a button. The rest of the pill intentionally
+   falls through to the top bar's native window drag region. */
+.url-copy {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.url-copy:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text-soft);
 }
 
 .url-lock {
@@ -272,6 +293,8 @@ kbd {
 }
 
 .url-text {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-size: 11.5px;
   font-weight: 450;
@@ -774,7 +797,8 @@ body.resizing * {
 
 /* While the active service view is hidden for a sidebar drag, avoid
    flashing the empty-state artwork underneath. */
-body.resizing .empty-state {
+body.resizing .empty-state,
+body.service-reordering .empty-state {
   visibility: hidden;
 }
 
@@ -2397,6 +2421,15 @@ body.resizing .empty-state {
   display: block;
   flex: 0 0 28px;
   height: 28px;
+  background:
+    linear-gradient(
+      90deg,
+      var(--sidebar-bg) 0,
+      var(--sidebar-bg) var(--sidebar-w),
+      var(--bg) var(--sidebar-w),
+      var(--bg) 100%
+    );
+  box-shadow: inset 0 -1px 0 var(--border-subtle);
 }
 
 .titlebar-drag {
@@ -2573,7 +2606,7 @@ textarea::-webkit-scrollbar-thumb:hover {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
-.url-pill:hover:not(:disabled) {
+.url-pill:hover:not(.disabled) {
   border-color: var(--border-strong);
   background: #0b1018;
 }
@@ -3651,4 +3684,49 @@ textarea::-webkit-scrollbar-thumb:hover {
   margin-top: 10px;
   overflow-y: auto;
   white-space: pre-wrap;
+}
+
+/* --------------------------------------------------------------------------
+   Manual sidebar arrangement + top bar dragging
+   -------------------------------------------------------------------------- */
+
+.service-item {
+  cursor: grab;
+  -webkit-user-drag: none;
+}
+
+.service-item:active {
+  cursor: grabbing;
+}
+
+.service-icon img {
+  -webkit-user-drag: none;
+}
+
+body.service-reordering,
+body.service-reordering * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+.service-item.dragging {
+  opacity: 0.3;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 220;
+  top: 0;
+  left: 0;
+  margin: 0 !important;
+  pointer-events: none;
+  opacity: 0.94;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(var(--accent-rgb), 0.35);
+  transition: none !important;
+  will-change: transform;
+}
+
+.drag-ghost .row-actions,
+.drag-ghost .unread-badge {
+  display: none;
 }

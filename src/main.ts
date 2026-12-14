@@ -179,6 +179,16 @@ let copiedTimer: number | undefined;
 let dragId: string | null = null;
 let dropTargetId: string | null = null;
 let dropAfter = false;
+let dragCandidate: HTMLElement | null = null;
+let dragStartX = 0;
+let dragStartY = 0;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+let dragLastClientY = 0;
+let dragGhost: HTMLElement | null = null;
+let dragScrollFrame = 0;
+let suppressServiceClickUntil = 0;
+let dragOverlayHidden = false;
 
 /* -------------------------------------------------------------------------- */
 /* DOM references                                                             */
@@ -243,7 +253,8 @@ const errorSubtitle = byId("error-subtitle");
 const errorText = byId("error-text");
 const noticeExternal = byId<HTMLButtonElement>("notice-external");
 const noticeFix = byId<HTMLButtonElement>("notice-fix");
-const urlPill = byId<HTMLButtonElement>("url-pill");
+const urlPill = byId("url-pill");
+const urlCopyButton = byId<HTMLButtonElement>("url-copy");
 const urlText = byId("url-text");
 const copyButton = byId<HTMLButtonElement>("copy-url");
 const bootOverlay = byId("boot");
@@ -480,15 +491,14 @@ function renderSidebar(): void {
           ? `<button class="mini-btn" type="button" data-action="sleep" data-id="${esc(service.id)}" title="Hibernate ${esc(service.name)}" aria-label="Hibernate ${esc(service.name)}">${ICONS.sleep}</button>`
           : "";
       const title = sleeping
-        ? "Sleeping — click to wake"
-        : "Drag to reorder · right-click for more";
+        ? "Sleeping — click to wake · drag to reorder · right-click for more"
+        : "Drag to reorder · Option+↑/↓ · right-click for more";
 
       return `
         <div
           class="service-item${active ? " active" : ""}${sleeping ? " sleeping" : ""}"
           role="listitem"
           tabindex="0"
-          draggable="true"
           aria-current="${active ? "true" : "false"}"
           data-id="${esc(service.id)}"
           title="${title}"
@@ -567,7 +577,8 @@ function renderTopbar(): void {
     ($(selector) as HTMLButtonElement).disabled = navDisabled;
   }
 
-  for (const selector of ["#url-pill", "#copy-url", "#open-external"]) {
+  urlPill.classList.toggle("disabled", !active);
+  for (const selector of ["#url-copy", "#copy-url", "#open-external"]) {
     ($(selector) as HTMLButtonElement).disabled = !active;
   }
 
@@ -1088,6 +1099,17 @@ function openServiceMenu(event: MouseEvent, id: string): void {
     '[data-menu-action="refresh-icon"]',
   );
   if (refreshButton) refreshButton.disabled = service.iconMode === "file";
+
+  const visible = visibleServices();
+  const index = visible.findIndex((item) => item.id === id);
+  const moveUpButton = serviceMenu.querySelector<HTMLButtonElement>(
+    '[data-menu-action="move-up"]',
+  );
+  if (moveUpButton) moveUpButton.disabled = index <= 0;
+  const moveDownButton = serviceMenu.querySelector<HTMLButtonElement>(
+    '[data-menu-action="move-down"]',
+  );
+  if (moveDownButton) moveDownButton.disabled = index < 0 || index >= visible.length - 1;
 
   serviceMenu.classList.remove("hidden");
   serviceMenu.style.left = "0px";
@@ -1675,6 +1697,17 @@ async function reorder(sourceId: string, targetId: string, after: boolean): Prom
   await reorderIds(ids, sourceId);
 }
 
+function moveServiceBy(sourceId: string, delta: number): void {
+  const services = visibleServices();
+  const index = services.findIndex((service) => service.id === sourceId);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= services.length) return;
+  const ids = services.map((service) => service.id);
+  const [moved] = ids.splice(index, 1);
+  ids.splice(target, 0, moved);
+  void reorderIds(ids, sourceId);
+}
+
 async function nav(command: string): Promise<void> {
   try {
     await invoke(command);
@@ -1720,12 +1753,125 @@ function clearDropMarkers(): void {
     .forEach((el) => el.classList.remove("drop-above", "drop-below"));
 }
 
+function updateDragGhost(clientX: number, clientY: number): void {
+  if (!dragGhost) return;
+  dragGhost.style.transform = `translate3d(${clientX - dragOffsetX}px, ${
+    clientY - dragOffsetY
+  }px, 0)`;
+}
+
+function updateDropTarget(clientY: number): void {
+  clearDropMarkers();
+  dropTargetId = null;
+  dropAfter = false;
+
+  const items = Array.from(
+    serviceList.querySelectorAll<HTMLElement>(".service-item"),
+  ).filter((item) => item.dataset.id && item.dataset.id !== dragId);
+  if (items.length === 0) return;
+
+  const before = items.find((item) => {
+    const rect = item.getBoundingClientRect();
+    return clientY < rect.top + rect.height / 2;
+  });
+  if (before?.dataset.id) {
+    dropTargetId = before.dataset.id;
+    dropAfter = false;
+    before.classList.add("drop-above");
+    return;
+  }
+
+  const last = items[items.length - 1];
+  if (last?.dataset.id) {
+    dropTargetId = last.dataset.id;
+    dropAfter = true;
+    last.classList.add("drop-below");
+  }
+}
+
+function autoScrollDuringDrag(): void {
+  dragScrollFrame = 0;
+  if (!dragId) return;
+  const rect = serviceList.getBoundingClientRect();
+  const edge = 30;
+  let delta = 0;
+  if (dragLastClientY < rect.top + edge && serviceList.scrollTop > 0) {
+    delta = -Math.ceil((rect.top + edge - dragLastClientY) / 2.5);
+  } else if (
+    dragLastClientY > rect.bottom - edge &&
+    serviceList.scrollTop + serviceList.clientHeight < serviceList.scrollHeight
+  ) {
+    delta = Math.ceil((dragLastClientY - (rect.bottom - edge)) / 2.5);
+  }
+  if (delta !== 0) {
+    serviceList.scrollTop += Math.max(-12, Math.min(12, delta));
+    updateDropTarget(dragLastClientY);
+  }
+  dragScrollFrame = requestAnimationFrame(autoScrollDuringDrag);
+}
+
+
+
+function beginServiceDrag(item: HTMLElement, event: MouseEvent): void {
+  const id = item.dataset.id;
+  if (!id) return;
+  dragId = id;
+  dragLastClientY = event.clientY;
+  item.classList.add("dragging");
+  serviceList.classList.add("reordering");
+  document.body.classList.add("service-reordering");
+
+  const rect = item.getBoundingClientRect();
+  const ghost = item.cloneNode(true) as HTMLElement;
+  ghost.classList.remove("active", "dragging", "drop-above", "drop-below");
+  ghost.classList.add("drag-ghost");
+  ghost.removeAttribute("data-id");
+  ghost.removeAttribute("tabindex");
+  ghost.removeAttribute("title");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.style.width = `${rect.width}px`;
+  ghost.style.height = `${rect.height}px`;
+  dragGhost = ghost;
+  app.append(ghost);
+  updateDragGhost(event.clientX, event.clientY);
+
+  dragOverlayHidden = true;
+  void invoke("set_overlay_hidden", { hidden: true }).catch(() => undefined);
+
+  updateDropTarget(event.clientY);
+  dragScrollFrame = requestAnimationFrame(autoScrollDuringDrag);
+}
+
 function resetDrag(): void {
+  if (dragScrollFrame) {
+    cancelAnimationFrame(dragScrollFrame);
+    dragScrollFrame = 0;
+  }
+  dragCandidate = null;
   dragId = null;
   dropTargetId = null;
   dropAfter = false;
+  dragGhost?.remove();
+  dragGhost = null;
+  serviceList.classList.remove("reordering");
+  document.body.classList.remove("service-reordering");
   serviceList.querySelector(".dragging")?.classList.remove("dragging");
   clearDropMarkers();
+  if (dragOverlayHidden) {
+    dragOverlayHidden = false;
+    syncOverlay();
+  }
+}
+
+function finishDrag(cancelled: boolean): void {
+  const wasDragging = Boolean(dragId);
+  const sourceId = dragId;
+  const targetId = dropTargetId;
+  const after = dropAfter;
+  resetDrag();
+  if (!wasDragging || cancelled) return;
+  suppressServiceClickUntil = performance.now() + 350;
+  if (sourceId && targetId) void reorder(sourceId, targetId, after);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2160,7 +2306,7 @@ function wireEvents(): void {
   byId("nav-home").addEventListener("click", () => void nav("go_home"));
   byId("open-external").addEventListener("click", () => void openExternal());
 
-  urlPill.addEventListener("click", () => void copyUrl());
+  urlCopyButton.addEventListener("click", () => void copyUrl());
   copyButton.addEventListener("click", () => void copyUrl());
 
   serviceList.addEventListener("click", (event) => {
@@ -2218,6 +2364,11 @@ function wireEvents(): void {
       askDelete(id);
       return;
     }
+    if (action === "move-up" || action === "move-down") {
+      closeServiceMenu(true);
+      moveServiceBy(id, action === "move-up" ? -1 : 1);
+      return;
+    }
 
     closeServiceMenu(true);
     if (action === "toggle-sleep") {
@@ -2259,40 +2410,65 @@ function wireEvents(): void {
     }
   });
 
-  serviceList.addEventListener("dragstart", (event) => {
-    const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");
-    if (!item?.dataset.id) return;
-    dragId = item.dataset.id;
-    item.classList.add("dragging");
-    event.dataTransfer?.setData("text/plain", dragId);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-  });
+  serviceList.addEventListener("mousedown", (event) => {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, textarea, select, [data-action]")) return;
+    const item = target.closest<HTMLElement>(".service-item");
+    if (!item?.dataset.id || !serviceList.contains(item)) return;
+    if (!serviceMenu.classList.contains("hidden")) closeServiceMenu(false);
 
-  serviceList.addEventListener("dragover", (event) => {
-    if (!dragId) return;
-    event.preventDefault();
-    clearDropMarkers();
-
-    const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");
-    if (!item?.dataset.id || item.dataset.id === dragId) return;
-
+    dragCandidate = item;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragLastClientY = event.clientY;
     const rect = item.getBoundingClientRect();
-    dropAfter = event.clientY > rect.top + rect.height / 2;
-    dropTargetId = item.dataset.id;
-    item.classList.add(dropAfter ? "drop-below" : "drop-above");
+    dragOffsetX = event.clientX - rect.left;
+    dragOffsetY = event.clientY - rect.top;
   });
 
-  serviceList.addEventListener("drop", (event) => {
-    if (!dragId) return;
-    event.preventDefault();
-    const source = dragId;
-    const target = dropTargetId;
-    const after = dropAfter;
-    resetDrag();
-    if (target) void reorder(source, target, after);
+  window.addEventListener(
+    "mousemove",
+    (event) => {
+      if (!dragCandidate && !dragId) return;
+      if (!dragId) {
+        if (!dragCandidate) return;
+        if (Math.hypot(event.clientX - dragStartX, event.clientY - dragStartY) < 6) {
+          return;
+        }
+        const candidate = dragCandidate;
+        dragCandidate = null;
+        beginServiceDrag(candidate, event);
+      }
+      event.preventDefault();
+      dragLastClientY = event.clientY;
+      updateDragGhost(event.clientX, event.clientY);
+      updateDropTarget(event.clientY);
+    },
+    { passive: false },
+  );
+
+  window.addEventListener("mouseup", () => finishDrag(false));
+  window.addEventListener("blur", () => {
+    if (dragId || dragCandidate) finishDrag(true);
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && (dragId || dragCandidate)) {
+      event.preventDefault();
+      finishDrag(true);
+    }
   });
 
-  serviceList.addEventListener("dragend", resetDrag);
+  // Swallow the click synthesized after a reorder drag.
+  serviceList.addEventListener(
+    "click",
+    (event) => {
+      if (performance.now() >= suppressServiceClickUntil) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
 
   const resizer = byId("sidebar-resizer");
   let resizing = false;

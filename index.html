@@ -47,15 +47,17 @@
           </button>
         </div>
 
-        <button id="url-pill" class="url-pill" type="button" title="Copy current URL" aria-label="Copy current URL" disabled>
-          <span class="url-lock" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="10" width="16" height="11" rx="2.5" />
-              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-            </svg>
-          </span>
-          <span id="url-text" class="url-text">No service selected</span>
-        </button>
+        <div id="url-pill" class="url-pill">
+          <button id="url-copy" class="url-copy" type="button" title="Copy current URL" aria-label="Copy current URL" disabled>
+            <span class="url-lock" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="10" width="16" height="11" rx="2.5" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+            </span>
+            <span id="url-text" class="url-text">No service selected</span>
+          </button>
+        </div>
 
         <div class="topbar-actions">
           <button id="copy-url" class="icon-btn" type="button" title="Copy URL" aria-label="Copy URL" disabled>
@@ -79,9 +81,10 @@
         <div id="progress" class="progress" aria-hidden="true"></div>
       </header>
 
+      <div class="titlebar-drag" data-tauri-drag-region aria-hidden="true"></div>
+
       <div class="workspace">
         <aside id="sidebar" class="sidebar" aria-label="Services">
-          <div class="titlebar-drag" data-tauri-drag-region></div>
           <div class="sidebar-head" data-tauri-drag-region="deep">
             <div class="sidebar-title">
               Services
@@ -467,6 +470,18 @@
           <path d="M3 9h18" />
         </svg>
         <span id="menu-toolbar-label">Hide navigation bar</span>
+      </button>
+      <button type="button" class="menu-item" data-menu-action="move-up">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+        <span>Move up</span>
+      </button>
+      <button type="button" class="menu-item" data-menu-action="move-down">
+        <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+        <span>Move down</span>
       </button>
       <div class="menu-sep"></div>
       <button type="button" class="menu-item" data-menu-action="edit">

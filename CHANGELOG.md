@@ -3,6 +3,16 @@
 All notable changes to Kestrel are documented here. Kestrel follows semantic
 versioning.
 
+## Unreleased
+
+- Sidebar services can be drag-reordered in both the compact icon rail and the
+  expanded sidebar, with a lifted row preview, drop markers, auto-scroll, and
+  no interference from the native window drag region.
+- **Move up** / **Move down** added to the service context menu.
+- The top bar is draggable across the empty area of the URL pill, and
+  full-bleed views that hide the top bar keep a full-width draggable title-bar
+  strip.
+
 ## 0.1.0 — 2026-12-08
 
 First public macOS build.

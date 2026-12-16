@@ -3682,12 +3682,8 @@ textarea::-webkit-scrollbar-thumb:hover {
    -------------------------------------------------------------------------- */
 
 .service-item {
-  cursor: grab;
+  cursor: default;
   -webkit-user-drag: none;
-}
-
-.service-item:active {
-  cursor: grabbing;
 }
 
 .service-icon img {
@@ -3696,7 +3692,6 @@ textarea::-webkit-scrollbar-thumb:hover {
 
 body.service-reordering,
 body.service-reordering * {
-  cursor: grabbing !important;
   user-select: none !important;
 }
 

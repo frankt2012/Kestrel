@@ -5,6 +5,8 @@ versioning.
 
 ## Unreleased
 
+- Sidebar services keep the standard arrow cursor (instead of the grab-hand
+  cursor) while remaining drag-reorderable.
 - Sidebar services can be drag-reordered in both the compact icon rail and the
   expanded sidebar, with a lifted row preview, drop markers, auto-scroll, and
   no interference from the native window drag region.

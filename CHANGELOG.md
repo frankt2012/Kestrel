@@ -5,6 +5,10 @@ versioning.
 
 ## Unreleased
 
+- Workspaces can be reordered by dragging the grip (or with Option+↑/↓ on a
+  focused grip), and the Workspaces dialog now shows each workspace's services
+  as chips so they can be dragged between workspaces. The service context menu
+  also has a **Move to workspace** section.
 - Sidebar services keep the standard arrow cursor (instead of the grab-hand
   cursor) while remaining drag-reorderable.
 - Sidebar services can be drag-reordered in both the compact icon rail and the

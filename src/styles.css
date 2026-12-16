@@ -3716,3 +3716,245 @@ body.service-reordering * {
 .drag-ghost .unread-badge {
   display: none;
 }
+
+/* --------------------------------------------------------------------------
+   Workspaces organization board
+   -------------------------------------------------------------------------- */
+
+#workspaces-dialog {
+  width: min(600px, calc(100vw - 64px));
+}
+
+.workspace-list {
+  gap: 8px;
+}
+
+.workspace-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.018);
+  transition: border-color 120ms ease, background 120ms ease, opacity 120ms ease;
+}
+
+.workspace-card:hover {
+  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.workspace-card.active {
+  border-color: rgba(var(--accent-rgb), 0.35);
+  background: rgba(var(--accent-rgb), 0.06);
+}
+
+.workspace-card.dragging {
+  opacity: 0.32;
+}
+
+.workspace-card.drop-target {
+  border-color: rgba(var(--accent-rgb), 0.65);
+  background: rgba(var(--accent-rgb), 0.11);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.22);
+}
+
+.workspace-card.drop-above::before,
+.workspace-card.drop-below::after {
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.workspace-card.drop-above::before {
+  top: -5px;
+}
+
+.workspace-card.drop-below::after {
+  bottom: -5px;
+}
+
+.workspace-card-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 5px 2px;
+}
+
+.workspace-grip {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  cursor: grab;
+}
+
+.workspace-grip:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text-soft);
+}
+
+.workspace-grip:active {
+  cursor: grabbing;
+}
+
+.workspace-grip svg {
+  width: 13px;
+  height: 13px;
+}
+
+.workspace-card .workspace-switch {
+  border-radius: 6px;
+  cursor: default;
+}
+
+.workspace-card .workspace-switch:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.workspace-card .workspace-actions {
+  opacity: 0.55;
+  padding-right: 2px;
+  transition: opacity 110ms ease;
+}
+
+.workspace-card:hover .workspace-actions,
+.workspace-card:focus-within .workspace-actions {
+  opacity: 1;
+}
+
+.workspace-services {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 6px 8px 8px 9px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.workspace-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text-soft);
+  font-size: 11px;
+  line-height: 1;
+  user-select: none;
+}
+
+.workspace-chip.active {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.13);
+  color: var(--text);
+}
+
+.workspace-chip.dragging {
+  opacity: 0.32;
+}
+
+.workspace-chip-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 5px;
+  background: hsl(var(--h, 230) 55% 46%);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 700;
+}
+
+.workspace-chip-icon.has-icon {
+  background: #171b23;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.workspace-chip-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.workspace-chip-name {
+  overflow: hidden;
+  max-width: 150px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-empty {
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.workspace-card.drop-target .workspace-empty {
+  color: var(--text-soft);
+}
+
+.workspace-drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  left: 0;
+  margin: 0 !important;
+  pointer-events: none;
+  opacity: 0.95;
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(var(--accent-rgb), 0.35);
+  transition: none !important;
+  will-change: transform;
+}
+
+.workspace-drag-ghost .workspace-actions {
+  opacity: 1;
+}
+
+body.workspace-reordering,
+body.workspace-reordering * {
+  user-select: none !important;
+}
+
+.menu-section {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.menu-section-label {
+  padding: 4px 8px 3px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.menu-workspace-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 152px;
+  overflow-y: auto;
+}
+
+.menu-workspace-list .menu-item {
+  height: 28px;
+}

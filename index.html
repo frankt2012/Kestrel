@@ -482,6 +482,10 @@
         </svg>
         <span>Move down</span>
       </button>
+      <div id="service-menu-workspaces" class="menu-section hidden">
+        <div class="menu-section-label">Move to workspace</div>
+        <div id="service-menu-workspace-list" class="menu-workspace-list"></div>
+      </div>
       <div class="menu-sep"></div>
       <button type="button" class="menu-item" data-menu-action="edit">
         <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -773,7 +777,7 @@
         <div class="dialog-head">
           <div>
             <h2>Workspaces</h2>
-            <p class="dialog-subtitle">Switching unloads the previous workspace unless services are pinned.</p>
+            <p class="dialog-subtitle">Drag services between workspaces, and drag the grip to reorder them.</p>
           </div>
           <button type="button" class="icon-btn dialog-close" data-close="workspaces-dialog" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -787,7 +791,7 @@
             <input id="workspace-name" type="text" maxlength="64" placeholder="New workspace name" autocomplete="off" />
             <button type="button" id="workspace-create" class="btn primary">Add</button>
           </div>
-          <p class="help">Services in the old workspace are hibernated unless pinned; Live services follow the same rule.</p>
+          <p class="help">Switching unloads the previous workspace unless services are pinned; Live services follow the same rule. Moving the active service selects the next service in the current workspace.</p>
         </div>
         <div class="dialog-foot">
           <button type="button" class="btn ghost" data-close="workspaces-dialog">Close</button>

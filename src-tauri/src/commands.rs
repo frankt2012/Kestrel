@@ -264,6 +264,143 @@ pub fn save_workspace(
 }
 
 #[tauri::command]
+pub fn reorder_workspaces(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<Snapshot, String> {
+    {
+        let mut store = state.store.lock().unwrap();
+        let config = store.config();
+        if ids.len() != config.workspaces.len() {
+            return Err("The workspace order did not include every workspace.".into());
+        }
+        let mut by_id: HashMap<String, Workspace> = config
+            .workspaces
+            .iter()
+            .cloned()
+            .map(|workspace| (workspace.id.clone(), workspace))
+            .collect();
+        let mut ordered = Vec::with_capacity(ids.len());
+        for id in &ids {
+            let workspace = by_id
+                .remove(id)
+                .ok_or_else(|| "The workspace order named an unknown workspace.".to_string())?;
+            ordered.push(workspace);
+        }
+        if !by_id.is_empty() {
+            return Err("The workspace order was missing a workspace.".into());
+        }
+        store.config_mut().workspaces = ordered;
+        store.save().map_err(save_error)?;
+    }
+
+    rebuild_menu(&app);
+    crate::tray::refresh(&app);
+    Ok(snapshot(&state, None))
+}
+
+/// Moves one service to another workspace without changing the active
+/// workspace. If the moved service was active, the next service in the current
+/// workspace becomes active (or the workspace shows its empty state).
+#[tauri::command]
+pub fn move_service_to_workspace(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    workspace_id: String,
+) -> Result<Snapshot, String> {
+    let was_active = {
+        let mut store = state.store.lock().unwrap();
+        let config = store.config();
+        if !config
+            .workspaces
+            .iter()
+            .any(|workspace| workspace.id == workspace_id)
+        {
+            return Err("That workspace no longer exists.".into());
+        }
+        let index = config
+            .services
+            .iter()
+            .position(|service| service.id == id)
+            .ok_or_else(|| "That service no longer exists.".to_string())?;
+        if config.services[index].workspace_id == workspace_id {
+            return Ok(snapshot(&state, None));
+        }
+
+        let was_active = config.active_service_id.as_deref() == Some(id.as_str());
+        let active_workspace = config.active_workspace_id.clone();
+        let mut moved = config.services[index].clone();
+        moved.workspace_id = workspace_id.clone();
+
+        {
+            let config = store.config_mut();
+            config.services.remove(index);
+            // Add to the end of the target workspace while preserving the
+            // relative order of every other service.
+            let insert_at = config
+                .services
+                .iter()
+                .rposition(|service| service.workspace_id == workspace_id)
+                .map(|last| last + 1)
+                .unwrap_or(config.services.len());
+            config.services.insert(insert_at, moved);
+            if was_active {
+                let next = active_workspace.as_ref().and_then(|workspace| {
+                    config
+                        .services
+                        .iter()
+                        .find(|service| &service.workspace_id == workspace)
+                        .map(|service| service.id.clone())
+                });
+                config.active_service_id = next;
+            }
+        }
+        store.save().map_err(save_error)?;
+        was_active
+    };
+
+    let (services, active_workspace, active_service_id) = {
+        let store = state.store.lock().unwrap();
+        let config = store.config();
+        (
+            config.services.clone(),
+            config.active_workspace_id.clone(),
+            config.active_service_id.clone(),
+        )
+    };
+
+    if let Some(workspace) = active_workspace.as_deref() {
+        state.webviews.hibernate_other_workspaces(
+            workspace,
+            &services,
+            active_service_id.as_deref(),
+            HibernateReason::Workspace,
+        );
+    }
+
+    let mut error = None;
+    if was_active {
+        if let Some(service) = active_service_id
+            .as_deref()
+            .and_then(|active| services.iter().find(|service| service.id == active))
+        {
+            evict_for_incoming(&state, &service.id, None);
+            error = state
+                .webviews
+                .activate(&app, service, None, state.webviews.overlay_hidden())
+                .err();
+        }
+    }
+
+    unread::update_dock_badge(&app);
+    rebuild_menu(&app);
+    crate::tray::refresh(&app);
+    Ok(snapshot(&state, error))
+}
+
+#[tauri::command]
 pub fn delete_workspace(
     app: AppHandle,
     state: State<'_, AppState>,

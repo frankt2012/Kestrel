@@ -281,9 +281,14 @@ Stage 3.3 additions:
   and tray only show the active workspace. Switching workspaces **hibernates
   the previous workspace's views** unless a service is pinned (Keep loaded) or
   playing media; Live services preload only in the active workspace. This is
-  the opposite of Ferdium's keep-all-workspaces-loaded memory trap. Rename,
-  create, and delete workspaces in the same dialog; deleting one moves its
-  services to another workspace.
+  the opposite of Ferdium's keep-all-workspaces-loaded memory trap. The
+  Workspaces dialog is an organization board: drag service chips between
+  workspaces, reorder workspaces with the grip (or Option+↑/↓ on a focused
+  grip), and use the service context menu's **Move to workspace** list as a
+  quick alternative. Rename, create, and delete workspaces in the same dialog;
+  deleting one moves its services to another workspace. Moving the active
+  service leaves the current workspace active and selects the next service in
+  it.
 - **Per-service custom CSS and JavaScript.** Add a stylesheet or a page-context
   script in the service editor with independent enable toggles. They are
   installed as WebKit initialization scripts, so they run on every navigation

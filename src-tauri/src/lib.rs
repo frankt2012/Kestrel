@@ -110,6 +110,8 @@ pub fn run() {
             commands::reorder_services,
             commands::switch_workspace,
             commands::save_workspace,
+            commands::reorder_workspaces,
+            commands::move_service_to_workspace,
             commands::delete_workspace,
             commands::hibernate_service,
             commands::wake_service,

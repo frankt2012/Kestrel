@@ -95,6 +95,8 @@ const ICONS = {
   sleep: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.4A8 8 0 0 1 9.6 3.6 8 8 0 1 0 20.4 14.4Z"/></svg>`,
   wake: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/><circle cx="12" cy="12" r="4"/></svg>`,
   muted: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>`,
+  grip: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>`,
+  workspace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
 };
 
 interface AccentPreset {
@@ -190,6 +192,22 @@ let dragScrollFrame = 0;
 let suppressServiceClickUntil = 0;
 let dragOverlayHidden = false;
 
+interface WorkspaceDragState {
+  kind: "workspace" | "service";
+  id: string;
+  fromWorkspaceId: string;
+  source: HTMLElement;
+  startX: number;
+  startY: number;
+  offsetX: number;
+  offsetY: number;
+  ghost: HTMLElement | null;
+  targetId: string | null;
+  after: boolean;
+}
+
+let workspaceDrag: WorkspaceDragState | null = null;
+
 /* -------------------------------------------------------------------------- */
 /* DOM references                                                             */
 /* -------------------------------------------------------------------------- */
@@ -268,6 +286,8 @@ const serviceMenu = byId("service-menu");
 const menuSleepLabel = byId("menu-sleep-label");
 const menuMuteLabel = byId("menu-mute-label");
 const menuToolbarLabel = byId("menu-toolbar-label");
+const serviceMenuWorkspaces = byId("service-menu-workspaces");
+const serviceMenuWorkspaceList = byId("service-menu-workspace-list");
 
 const openSettings = byId<HTMLButtonElement>("open-settings");
 const openMemory = byId<HTMLButtonElement>("open-memory");
@@ -1120,6 +1140,31 @@ function openServiceMenu(event: MouseEvent, id: string): void {
   );
   if (moveDownButton) moveDownButton.disabled = index < 0 || index >= visible.length - 1;
 
+  const otherWorkspaces = state.workspaces.filter(
+    (workspace) => workspace.id !== service.workspaceId,
+  );
+  if (otherWorkspaces.length > 0) {
+    serviceMenuWorkspaces.classList.remove("hidden");
+    serviceMenuWorkspaceList.innerHTML = otherWorkspaces
+      .map(
+        (workspace) => `<button type="button" class="menu-item" data-menu-action="move-workspace" data-workspace-id="${esc(
+          workspace.id,
+        )}" role="menuitem">
+          <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>${esc(workspace.name)}</span>
+        </button>`,
+      )
+      .join("");
+  } else {
+    serviceMenuWorkspaces.classList.add("hidden");
+    serviceMenuWorkspaceList.innerHTML = "";
+  }
+
   serviceMenu.classList.remove("hidden");
   serviceMenu.style.left = "0px";
   serviceMenu.style.top = "0px";
@@ -1717,6 +1762,39 @@ function moveServiceBy(sourceId: string, delta: number): void {
   void reorderIds(ids, sourceId);
 }
 
+async function moveServiceToWorkspace(
+  serviceId: string,
+  workspaceId: string,
+): Promise<void> {
+  try {
+    const snapshot = await invoke<Snapshot>("move_service_to_workspace", {
+      id: serviceId,
+      workspaceId,
+    });
+    applySnapshot(snapshot);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
+async function reorderWorkspaces(ids: string[], focusId?: string): Promise<void> {
+  try {
+    const snapshot = await invoke<Snapshot>("reorder_workspaces", { ids });
+    applySnapshot(snapshot);
+    if (focusId) {
+      requestAnimationFrame(() => {
+        workspaceList
+          .querySelector<HTMLElement>(
+            `[data-workspace-grip][data-id="${CSS.escape(focusId)}"]`,
+          )
+          ?.focus();
+      });
+    }
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+
 async function nav(command: string): Promise<void> {
   try {
     await invoke(command);
@@ -1964,38 +2042,177 @@ function renderWorkspaceUi(): void {
 
   if (!workspacesDialog.open) return;
 
+  const canDelete = state.workspaces.length > 1;
   workspaceList.innerHTML = state.workspaces
     .map((workspace) => {
       const active = workspace.id === state.activeWorkspaceId;
-      const count = state.services.filter(
+      const services = state.services.filter(
         (service) => service.workspaceId === workspace.id,
-      ).length;
-      return `<div class="workspace-row${active ? " active" : ""}" data-workspace-id="${esc(
+      );
+      const chips = services
+        .map((service) => {
+          const icon = state.icons[service.id];
+          const iconMarkup = icon
+            ? `<img src="${esc(icon)}" alt="" draggable="false" />`
+            : esc(initialOf(service.name));
+          const activeService = service.id === state.activeServiceId;
+          return `<div class="workspace-chip${activeService ? " active" : ""}" data-workspace-service="${esc(
+            service.id,
+          )}" title="${esc(service.name)}">
+            <span class="workspace-chip-icon${icon ? " has-icon" : ""}" style="--h:${hueOf(
+              service.id,
+            )}">${iconMarkup}</span>
+            <span class="workspace-chip-name">${esc(service.name)}</span>
+          </div>`;
+        })
+        .join("");
+      const empty =
+        services.length === 0
+          ? '<span class="workspace-empty">No services — drag one here</span>'
+          : "";
+      return `<div class="workspace-card${active ? " active" : ""}" data-workspace-id="${esc(
         workspace.id,
       )}">
-        <button type="button" class="workspace-switch" data-workspace-action="switch" data-id="${esc(
+        <div class="workspace-card-head">
+          <span class="workspace-grip" role="button" tabindex="0" data-workspace-grip data-id="${esc(
+            workspace.id,
+          )}" title="Drag to reorder workspace · Option+↑/↓" aria-label="Drag to reorder ${esc(
+            workspace.name,
+          )}">${ICONS.grip}</span>
+          <button type="button" class="workspace-switch" data-workspace-action="switch" data-id="${esc(
+            workspace.id,
+          )}">
+            <span class="workspace-name">${esc(workspace.name)}${
+              active ? '<span class="workspace-active">active</span>' : ""
+            }</span>
+            <span class="workspace-meta">${services.length} service${
+              services.length === 1 ? "" : "s"
+            }</span>
+          </button>
+          <span class="workspace-actions">
+            <button type="button" class="mini-btn" data-workspace-action="rename" data-id="${esc(
+              workspace.id,
+            )}" title="Rename workspace">${ICONS.edit}</button>
+            <button type="button" class="mini-btn" data-workspace-action="delete" data-id="${esc(
+              workspace.id,
+            )}" title="${
+              canDelete ? "Delete workspace" : "Keep at least one workspace"
+            }"${canDelete ? "" : " disabled"}>${ICONS.trash}</button>
+          </span>
+        </div>
+        <div class="workspace-services" data-workspace-drop="${esc(
           workspace.id,
-        )}">
-          <span class="workspace-name">${esc(workspace.name)}${
-            active ? '<span class="workspace-active">active</span>' : ""
-          }</span>
-          <span class="workspace-meta">${count} service${count === 1 ? "" : "s"}</span>
-        </button>
-        <span class="workspace-actions">
-          <button type="button" class="mini-btn" data-workspace-action="rename" data-id="${esc(
-            workspace.id,
-          )}" title="Rename workspace">${ICONS.edit}</button>
-          <button type="button" class="mini-btn" data-workspace-action="delete" data-id="${esc(
-            workspace.id,
-          )}" title="Delete workspace">${ICONS.trash}</button>
-        </span>
+        )}">${chips}${empty}</div>
       </div>`;
     })
     .join("");
 }
 
+function clearWorkspaceDropMarkers(): void {
+  workspaceList
+    .querySelectorAll(".drop-target, .drop-above, .drop-below")
+    .forEach((el) =>
+      el.classList.remove("drop-target", "drop-above", "drop-below"),
+    );
+}
+
+function cleanupWorkspaceDrag(): void {
+  const drag = workspaceDrag;
+  if (drag?.ghost) drag.ghost.remove();
+  drag?.source.classList.remove("dragging");
+  workspaceDrag = null;
+  clearWorkspaceDropMarkers();
+  document.body.classList.remove("workspace-reordering");
+}
+
+function finishWorkspaceDrag(): void {
+  const drag = workspaceDrag;
+  if (!drag) return;
+  const dragging = Boolean(drag.ghost);
+  const kind = drag.kind;
+  const id = drag.id;
+  const fromWorkspaceId = drag.fromWorkspaceId;
+  const targetId = drag.targetId;
+  const after = drag.after;
+  cleanupWorkspaceDrag();
+  if (!dragging || !targetId) return;
+  if (kind === "service") {
+    if (targetId !== fromWorkspaceId) {
+      void moveServiceToWorkspace(id, targetId);
+    }
+  } else {
+    const ids = state.workspaces
+      .map((workspace) => workspace.id)
+      .filter((workspaceId) => workspaceId !== id);
+    const targetIndex = ids.indexOf(targetId);
+    if (targetIndex < 0) return;
+    ids.splice(after ? targetIndex + 1 : targetIndex, 0, id);
+    void reorderWorkspaces(ids);
+  }
+}
+
+function updateWorkspaceDropTarget(
+  drag: WorkspaceDragState,
+  clientX: number,
+  clientY: number,
+): void {
+  clearWorkspaceDropMarkers();
+  drag.targetId = null;
+  drag.after = false;
+  const cards = Array.from(
+    workspaceList.querySelectorAll<HTMLElement>(".workspace-card"),
+  );
+
+  if (drag.kind === "service") {
+    const card = cards.find((item) => {
+      const rect = item.getBoundingClientRect();
+      return (
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom
+      );
+    });
+    if (
+      card?.dataset.workspaceId &&
+      card.dataset.workspaceId !== drag.fromWorkspaceId
+    ) {
+      drag.targetId = card.dataset.workspaceId;
+      card.classList.add("drop-target");
+    }
+  } else {
+    const others = cards.filter((card) => card.dataset.workspaceId !== drag.id);
+    if (others.length > 0) {
+      const before = others.find((card) => {
+        const rect = card.getBoundingClientRect();
+        return clientY < rect.top + rect.height / 2;
+      });
+      if (before?.dataset.workspaceId) {
+        drag.targetId = before.dataset.workspaceId;
+        drag.after = false;
+        before.classList.add("drop-above");
+      } else {
+        const last = others[others.length - 1];
+        if (last?.dataset.workspaceId) {
+          drag.targetId = last.dataset.workspaceId;
+          drag.after = true;
+          last.classList.add("drop-below");
+        }
+      }
+    }
+  }
+
+  const body = workspacesDialog.querySelector<HTMLElement>(".dialog-body");
+  if (body) {
+    const rect = body.getBoundingClientRect();
+    if (clientY < rect.top + 28) body.scrollTop -= 10;
+    else if (clientY > rect.bottom - 28) body.scrollTop += 10;
+  }
+}
+
 function openWorkspacesDialog(): void {
   closeServiceMenu(false);
+  cleanupWorkspaceDrag();
   workspaceNameInput.value = "";
   workspacesDialog.showModal();
   renderWorkspaceUi();
@@ -2276,6 +2493,125 @@ function wireEvents(): void {
     }
   });
 
+  workspaceList.addEventListener("mousedown", (event) => {
+    if (event.button !== 0 || !workspacesDialog.open) return;
+    const target = event.target as HTMLElement;
+
+    const grip = target.closest<HTMLElement>("[data-workspace-grip]");
+    if (grip?.dataset.id) {
+      const card = grip.closest<HTMLElement>(".workspace-card");
+      if (!card) return;
+      event.preventDefault();
+      cleanupWorkspaceDrag();
+      const rect = card.getBoundingClientRect();
+      workspaceDrag = {
+        kind: "workspace",
+        id: grip.dataset.id,
+        fromWorkspaceId: grip.dataset.id,
+        source: card,
+        startX: event.clientX,
+        startY: event.clientY,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top,
+        ghost: null,
+        targetId: null,
+        after: false,
+      };
+      return;
+    }
+
+    const chip = target.closest<HTMLElement>(".workspace-chip");
+    if (chip?.dataset.workspaceService) {
+      const card = chip.closest<HTMLElement>(".workspace-card");
+      const workspaceId = card?.dataset.workspaceId;
+      if (!workspaceId) return;
+      event.preventDefault();
+      cleanupWorkspaceDrag();
+      const rect = chip.getBoundingClientRect();
+      workspaceDrag = {
+        kind: "service",
+        id: chip.dataset.workspaceService,
+        fromWorkspaceId: workspaceId,
+        source: chip,
+        startX: event.clientX,
+        startY: event.clientY,
+        offsetX: event.clientX - rect.left,
+        offsetY: event.clientY - rect.top,
+        ghost: null,
+        targetId: null,
+        after: false,
+      };
+    }
+  });
+
+  window.addEventListener(
+    "mousemove",
+    (event) => {
+      const drag = workspaceDrag;
+      if (!drag) return;
+      if (drag.ghost && (event.buttons & 1) === 0) {
+        finishWorkspaceDrag();
+        return;
+      }
+      if (!drag.ghost) {
+        if (
+          Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6
+        ) {
+          return;
+        }
+        const rect = drag.source.getBoundingClientRect();
+        const ghost = drag.source.cloneNode(true) as HTMLElement;
+        ghost.classList.remove("dragging", "drop-target", "drop-above", "drop-below");
+        ghost.classList.add("workspace-drag-ghost");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.style.width = `${rect.width}px`;
+        if (drag.kind === "service") ghost.style.height = `${rect.height}px`;
+        workspacesDialog.append(ghost);
+        drag.ghost = ghost;
+        drag.source.classList.add("dragging");
+        document.body.classList.add("workspace-reordering");
+      }
+      event.preventDefault();
+      drag.ghost.style.transform = `translate3d(${event.clientX - drag.offsetX}px, ${
+        event.clientY - drag.offsetY
+      }px, 0)`;
+      updateWorkspaceDropTarget(drag, event.clientX, event.clientY);
+    },
+    { passive: false },
+  );
+
+  window.addEventListener("mouseup", () => finishWorkspaceDrag());
+
+  window.addEventListener("blur", () => {
+    if (workspaceDrag) cleanupWorkspaceDrag();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && workspaceDrag) {
+      event.preventDefault();
+      cleanupWorkspaceDrag();
+    }
+  });
+  workspacesDialog.addEventListener("close", () => {
+    cleanupWorkspaceDrag();
+  });
+
+  workspaceList.addEventListener("keydown", (event) => {
+    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) {
+      return;
+    }
+    const grip = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-workspace-grip]",
+    );
+    if (!grip?.dataset.id) return;
+    event.preventDefault();
+    const ids = state.workspaces.map((workspace) => workspace.id);
+    const index = ids.indexOf(grip.dataset.id);
+    const swap = event.key === "ArrowUp" ? index - 1 : index + 1;
+    if (index < 0 || swap < 0 || swap >= ids.length) return;
+    [ids[index], ids[swap]] = [ids[swap], ids[index]];
+    void reorderWorkspaces(ids, grip.dataset.id);
+  });
+
   quickSwitchInput.addEventListener("input", () => {
     quickSwitchSelected = 0;
     renderQuickSwitch();
@@ -2373,6 +2709,12 @@ function wireEvents(): void {
       askDelete(id);
       return;
     }
+    if (action === "move-workspace") {
+      const targetWorkspace = button.dataset.workspaceId;
+      closeServiceMenu(true);
+      if (targetWorkspace) void moveServiceToWorkspace(id, targetWorkspace);
+      return;
+    }
     if (action === "move-up" || action === "move-down") {
       closeServiceMenu(true);
       moveServiceBy(id, action === "move-up" ? -1 : 1);
@@ -2461,6 +2803,10 @@ function wireEvents(): void {
     "mousemove",
     (event) => {
       if (!dragCandidate && !dragId) return;
+      if (dragId && (event.buttons & 1) === 0) {
+        finishDrag(false);
+        return;
+      }
       if (!dragId) {
         if (!dragCandidate) return;
         if (Math.hypot(event.clientX - dragStartX, event.clientY - dragStartY) < 6) {

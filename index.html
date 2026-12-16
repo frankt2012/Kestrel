@@ -676,7 +676,7 @@
           <div class="setting-row setting-row-stack">
             <div>
               <strong>Backup &amp; restore</strong>
-              <p>Export services, workspaces, and settings as JSON. Importing replaces the current configuration and restarts Kestrel.</p>
+              <p>Export services, workspaces, and settings as JSON. Importing replaces the current configuration and restarts Kestrel. Kestrel also keeps the last 5 automatic config backups in the config folder’s <code>backups</code> directory.</p>
             </div>
             <div class="setting-button-row">
               <button type="button" class="btn ghost" id="export-config">Export…</button>
@@ -760,10 +760,10 @@
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <input id="quick-switch-input" type="text" placeholder="Switch to a service…" autocomplete="off" spellcheck="false" />
+          <input id="quick-switch-input" type="text" placeholder="Switch to a service or run an action…" autocomplete="off" spellcheck="false" />
           <kbd>esc</kbd>
         </div>
-        <div id="quick-switch-list" class="quick-switch-list" role="listbox" aria-label="Services"></div>
+        <div id="quick-switch-list" class="quick-switch-list" role="listbox" aria-label="Services and actions"></div>
         <div class="quick-switch-foot">
           <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
           <span><kbd>↵</kbd> open</span>

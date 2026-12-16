@@ -31,7 +31,7 @@ It requires **macOS 14 Sonoma or newer**.
    ```bash
    xattr -dr com.apple.quarantine /Applications/Kestrel.app
    ```
-3. Click **+** and pick from 440+ service presets — or paste any URL.
+3. Click **+** and pick from 438 service presets — or paste any URL.
 
 > Kestrel 0.1.0 is ad-hoc signed. A Developer ID-signed and notarized build is
 > planned. Auto-updates use a separate minisign key and are verified before
@@ -54,7 +54,7 @@ It requires **macOS 14 Sonoma or newer**.
 
 ## Screenshots
 
-### Add a service from 440+ presets, or paste any URL
+### Add a service from 438 presets, or paste any URL
 
 ![Add service dialog with presets](docs/screenshots/02-add-service.png)
 
@@ -77,7 +77,9 @@ It requires **macOS 14 Sonoma or newer**.
 - **Live / Periodic / Manual** policies, idle hibernation, startup hibernation,
   LRU limits, media-aware guards, and a memory-pressure governor.
 - **Workspaces** with previous-workspace hibernation.
-- **Quick Switch** (`⌘K`) with recents, unread, and sleeping state.
+- **Quick Switch** (`⌘K`) with recents, unread, sleeping state, and actions
+  (Do Not Disturb, workspace switches, Settings, hibernate inactive, updates,
+  and more).
 - **Native notifications**, unread title detection, sidebar and Dock badges,
   per-service mute, and scheduled or global **Do Not Disturb**.
 - **Menu-bar tray**, launch at login, close-to-tray behavior, and persistent
@@ -198,7 +200,7 @@ WKWebView caveats.
   **Chrome macOS**, or a **custom** string.
 - Switch services with **⌘1 … ⌘9** and reload with **⌘R** even while a service
   page has focus.
-- Searchable quick-add catalog of **441 Ferdium recipes**: WhatsApp, Google
+- Searchable quick-add catalog of **438 Ferdium recipes**: WhatsApp, Google
   Messages, Telegram, Slack, Discord, Gmail, Notion, Jira, Nextcloud, and more.
   Entries needing a team or self-hosted server URL are marked **URL** and ask
   for it instead of guessing.
@@ -251,10 +253,14 @@ Stage 3.1 additions:
 
 Stage 3.2 additions:
 
-- **Quick Switch (`⌘K`)**: a fuzzy-search palette over service names and hosts.
-  It starts with your persisted recents order and shows unread badges, policy,
-  and whether each service is active, awake, sleeping, or idle. Enter wakes and
-  switches; the existing LRU/memory governor still bounds loaded views.
+- **Quick Switch / command palette (`⌘K`)**: a fuzzy-search palette over
+  service names, hosts, and app actions. Services start with your persisted
+  recents order and show unread badges, policy, and whether each is active,
+  awake, sleeping, or idle; actions include Do Not Disturb, hibernating
+  inactive services, switching workspaces, opening Settings or Workspaces,
+  adding a service, the Memory view, toggling the sidebar, and checking for
+  updates. Enter wakes/switches services or runs the selected action; the
+  existing LRU/memory governor still bounds loaded views.
 - **Native macOS notifications** when a loaded service's unread count rises or
   a new dot appears. Clicking a notification brings Kestrel forward and
   switches to that service. Muted services and the scheduled DND window are
@@ -309,15 +315,18 @@ Stage 3.3 additions:
 
 ### Catalog icon audit
 
-`python3 scripts/audit-icons.py` checks every URL in the 441-entry quick-add
+`python3 scripts/audit-icons.py` checks every URL in the 438-entry quick-add
 catalog using the app's favicon order (page icons, conventional paths, Google
 product artwork, DuckDuckGo, Google, Yandex) and writes
 `docs/icon-audit.md` plus `docs/icon-audit.json`. Run
 `python3 scripts/icon-audit-gallery.py` to render `docs/icon-audit.html`, a
-visual grid of every catalog icon and its initial-letter fallback. The latest
-run resolved **358 of 370** URL entries; 71 entries need a team/server URL, and
-12 hosts only expose a transparent placeholder, so they fall back to the
-initial-letter tile.
+visual grid of every catalog icon and its initial-letter fallback. In 0.2.0 the
+catalog was cleaned up: three defunct services (Flowdock, Microsoft Kaizala,
+Stride) were removed and BigBlueButton now asks for a team/server URL instead
+of shipping a placeholder domain. The 2026-12-08 audit resolved **358 of 370**
+URL entries; the remaining live entries with placeholder-only favicons fall
+back to generated initial-letter tiles because images smaller than 16×16 are
+rejected.
 
 ### Launch-prep additions
 
@@ -327,6 +336,10 @@ initial-letter tile.
 - **Config export/import** for services, workspaces, and settings. Import
   replaces the current configuration, saves a `config.pre-import-*.json`
   backup, and restarts Kestrel.
+- **Rolling automatic config backups**: the last 5 structural states
+  (services, workspaces, settings) are kept as timestamped JSON files in the
+  `backups/` folder inside the config directory. Layout-only saves such as
+  switching active services do not create noisy snapshots.
 - **Diagnostics** in Settings: copy a report with version, paths, service
   counts, policy mix, memory, and settings, or open the config folder.
 - **Signed auto-updates**: the shell checks GitHub Releases after launch and
@@ -443,7 +456,7 @@ For local testing of a quarantined build:
 ├── src/
 │   ├── main.ts                # Shell behaviour + Tauri IPC
 │   ├── styles.css             # Dark, compact UI (no UI framework)
-│   ├── ferdiumTemplates.ts    # Generated 441-service quick-add catalog
+│   ├── ferdiumTemplates.ts    # Generated 438-service quick-add catalog
 │   └── types.ts
 ├── src-tauri/
 │   ├── src/
@@ -728,8 +741,9 @@ and wait past the idle timeout. The Memory view should show it **awake** with
 **playing** in the media column while playback continues.
 
 To test Quick Switch, press **⌘K** (or **View → Quick Switch…**). Recents appear
-first; type a few letters of a name or host, use the arrow keys, and press
-Enter. A sleeping result should wake through the normal LRU path. Escape closes.
+first followed by actions; type a few letters of a service, host, or action
+(such as `dnd`, `settings`, or `sleep`), use the arrow keys, and press Enter. A
+sleeping result should wake through the normal LRU path. Escape closes.
 
 To test notifications, mark a service **Live** (or leave it active), switch
 away, and let its unread count rise. The first notification may require

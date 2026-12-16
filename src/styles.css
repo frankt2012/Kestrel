@@ -3958,3 +3958,30 @@ body.workspace-reordering * {
 .menu-workspace-list .menu-item {
   height: 28px;
 }
+
+/* --------------------------------------------------------------------------
+   Command palette actions
+   -------------------------------------------------------------------------- */
+
+.qs-icon.qs-action-icon {
+  border-color: rgba(var(--accent-rgb), 0.24);
+  background: rgba(var(--accent-rgb), 0.13);
+  color: var(--accent-strong);
+}
+
+.qs-action-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.qs-action-kind {
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.quick-switch-row.quick-switch-action .qs-name {
+  font-weight: 550;
+}

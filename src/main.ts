@@ -99,6 +99,17 @@ const ICONS = {
   workspace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
 };
 
+const QUICK_ICONS = {
+  dnd: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.4 14.4A8 8 0 0 1 9.6 3.6 8 8 0 1 0 20.4 14.4Z"/></svg>`,
+  hibernate: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.96 4.6 1.7 1.7 0 0 0 9.99 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87 1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>`,
+  workspace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  updates: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
+  add: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  sidebar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>`,
+  memory: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 12 8 8"/><path d="M4 12H2"/></svg>`,
+};
+
 interface AccentPreset {
   id: string;
   name: string;
@@ -681,7 +692,10 @@ function showUpdateDialog(info: UpdateInfo): void {
   syncOverlay();
 }
 
-async function checkForUpdates(manual = false): Promise<void> {
+async function checkForUpdates(
+  manual = false,
+  announceUpToDate = false,
+): Promise<void> {
   if (manual) updateCheckStatus.textContent = "Checking for updates…";
   try {
     const info = await invoke<UpdateInfo | null>("check_for_update");
@@ -694,6 +708,11 @@ async function checkForUpdates(manual = false): Promise<void> {
     } else {
       pendingUpdate = null;
       if (manual) updateCheckStatus.textContent = "Kestrel is up to date.";
+      if (manual && announceUpToDate) {
+        const version = appVersion.textContent?.trim();
+        const label = version && version !== "—" ? `Kestrel ${version}` : "Kestrel";
+        showNotice("You're up to date", `${label} is the latest version.`);
+      }
     }
   } catch (error) {
     if (manual) {
@@ -2321,39 +2340,201 @@ function fuzzyScore(query: string, text: string): number | null {
   return score - target.length * 0.05;
 }
 
-function quickSwitchEntries(): { service: Service; recent: boolean }[] {
+interface QuickAction {
+  key: string;
+  label: string;
+  hint: string;
+  keywords: string;
+  icon: string;
+  status: string;
+  run: () => void | Promise<void>;
+}
+
+interface QuickSwitchEntry {
+  key: string;
+  score: number;
+  recent: boolean;
+  service?: Service;
+  action?: QuickAction;
+}
+
+function quickActions(): QuickAction[] {
+  const actions: QuickAction[] = [];
+  actions.push({
+    key: "dnd",
+    label: state.settings.globalDnd
+      ? "Turn off Do Not Disturb"
+      : "Turn on Do Not Disturb",
+    hint: "Notifications",
+    keywords: "dnd focus mute notifications do not disturb",
+    icon: QUICK_ICONS.dnd,
+    status: state.settings.globalDnd ? "On" : "Off",
+    run: async () => {
+      const snapshot = await invoke<Snapshot>("set_global_dnd", {
+        enabled: !state.settings.globalDnd,
+      });
+      applySnapshot(snapshot);
+    },
+  });
+  actions.push({
+    key: "hibernate-inactive",
+    label: "Hibernate inactive services",
+    hint: "Memory",
+    keywords: "sleep memory free unload inactive services",
+    icon: QUICK_ICONS.hibernate,
+    status: "Memory",
+    run: async () => {
+      const snapshot = await invoke<Snapshot>("hibernate_inactive");
+      applySnapshot(snapshot);
+    },
+  });
+  for (const workspace of state.workspaces) {
+    if (workspace.id === state.activeWorkspaceId) continue;
+    actions.push({
+      key: `workspace:${workspace.id}`,
+      label: `Switch to ${workspace.name}`,
+      hint: "Workspace",
+      keywords: `workspace switch ${workspace.name}`,
+      icon: QUICK_ICONS.workspace,
+      status: "Workspace",
+      run: async () => {
+        const snapshot = await invoke<Snapshot>("switch_workspace", {
+          id: workspace.id,
+        });
+        applySnapshot(snapshot);
+      },
+    });
+  }
+  actions.push({
+    key: "settings",
+    label: "Open Settings",
+    hint: "Appearance, memory, notifications",
+    keywords: "preferences options configure settings",
+    icon: QUICK_ICONS.settings,
+    status: "Action",
+    run: () => openSettingsDialog(),
+  });
+  actions.push({
+    key: "workspaces",
+    label: "Manage Workspaces",
+    hint: "Create, rename, and reorder workspaces",
+    keywords: "workspaces organize rename delete reorder",
+    icon: QUICK_ICONS.workspace,
+    status: "Action",
+    run: () => openWorkspacesDialog(),
+  });
+  actions.push({
+    key: "add-service",
+    label: "Add Service",
+    hint: "Pick a preset or enter a URL",
+    keywords: "new add create service app",
+    icon: QUICK_ICONS.add,
+    status: "Action",
+    run: () => openServiceDialog(),
+  });
+  actions.push({
+    key: "memory",
+    label: "Open Memory Governor",
+    hint: "Memory pressure and loaded services",
+    keywords: "memory governor status ram",
+    icon: QUICK_ICONS.memory,
+    status: "Action",
+    run: () => openMemoryDialog(),
+  });
+  actions.push({
+    key: "toggle-sidebar",
+    label: state.ui.sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar",
+    hint: "Layout",
+    keywords: "sidebar rail expand collapse toggle layout",
+    icon: QUICK_ICONS.sidebar,
+    status: "Layout",
+    run: () => void toggleSidebar(),
+  });
+  actions.push({
+    key: "check-updates",
+    label: "Check for Updates",
+    hint: "GitHub Releases",
+    keywords: "update upgrade version release",
+    icon: QUICK_ICONS.updates,
+    status: "Action",
+    run: () => checkForUpdates(true, true),
+  });
+  return actions;
+}
+
+function quickSwitchEntries(): QuickSwitchEntry[] {
   const query = quickSwitchInput.value.trim();
   const recentIds = state.ui.recentServiceIds ?? [];
   const recentSet = new Set(recentIds);
 
-  if (query) {
-    return visibleServices()
-      .map((service) => {
+  const serviceEntries: QuickSwitchEntry[] = visibleServices()
+    .map((service) => {
+      let score = 0;
+      if (query) {
         const name = fuzzyScore(query, service.name);
         const host = fuzzyScore(query, hostOf(service.url));
-        const score = Math.max(name ?? -Infinity, host ?? -Infinity);
-        return { service, recent: recentSet.has(service.id), score };
-      })
-      .filter((entry) => Number.isFinite(entry.score))
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          Number(b.recent) - Number(a.recent) ||
-          a.service.name.localeCompare(b.service.name),
-      )
-      .map(({ service, recent }) => ({ service, recent }));
+        score = Math.max(name ?? -Infinity, host ?? -Infinity);
+      }
+      return {
+        key: `svc:${service.id}`,
+        service,
+        recent: recentSet.has(service.id),
+        score,
+      };
+    })
+    .filter((entry) => !query || Number.isFinite(entry.score));
+
+  const actionEntries: QuickSwitchEntry[] = quickActions()
+    .map((action) => {
+      let score = 0;
+      if (query) {
+        const label = fuzzyScore(query, action.label);
+        const hint = fuzzyScore(query, action.hint);
+        const keywords = fuzzyScore(query, action.keywords);
+        score = Math.max(
+          label ?? -Infinity,
+          hint ?? -Infinity,
+          keywords ?? -Infinity,
+        );
+      }
+      return {
+        key: `act:${action.key}`,
+        action,
+        recent: false,
+        score,
+      };
+    })
+    .filter((entry) => !query || Number.isFinite(entry.score));
+
+  const entryLabel = (entry: QuickSwitchEntry): string =>
+    entry.service?.name ?? entry.action?.label ?? "";
+
+  if (query) {
+    return [...serviceEntries, ...actionEntries].sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(b.recent) - Number(a.recent) ||
+        entryLabel(a).localeCompare(entryLabel(b)),
+    );
   }
 
-  const byId = new Map(visibleServices().map((service) => [service.id, service]));
-  const recents: { service: Service; recent: boolean }[] = [];
+  const remaining = new Map(
+    serviceEntries.map((entry) => [entry.service!.id, entry]),
+  );
+  const ordered: QuickSwitchEntry[] = [];
   for (const id of recentIds) {
-    const service = byId.get(id);
-    if (service) {
-      recents.push({ service, recent: true });
-      byId.delete(id);
+    const entry = remaining.get(id);
+    if (entry) {
+      entry.recent = true;
+      ordered.push(entry);
+      remaining.delete(id);
     }
   }
-  return [...recents, ...[...byId.values()].map((service) => ({ service, recent: false }))];
+  for (const entry of serviceEntries) {
+    if (remaining.has(entry.service!.id)) ordered.push(entry);
+  }
+  ordered.push(...actionEntries);
+  return ordered;
 }
 
 function quickSwitchState(service: Service): { label: string; className: string } {
@@ -2365,20 +2546,38 @@ function quickSwitchState(service: Service): { label: string; className: string 
 
 function renderQuickSwitch(): void {
   const entries = quickSwitchEntries();
-  quickSwitchItems = entries.map((entry) => entry.service.id);
+  quickSwitchItems = entries.map((entry) => entry.key);
   if (quickSwitchSelected >= quickSwitchItems.length) {
     quickSwitchSelected = Math.max(0, quickSwitchItems.length - 1);
   }
 
   if (!entries.length) {
-    quickSwitchList.innerHTML = `<div class="quick-switch-empty">No services match “${esc(
+    quickSwitchList.innerHTML = `<div class="quick-switch-empty">Nothing matches “${esc(
       quickSwitchInput.value.trim(),
     )}”.</div>`;
     return;
   }
 
   quickSwitchList.innerHTML = entries
-    .map(({ service, recent }, index) => {
+    .map((entry, index) => {
+      const selected = index === quickSwitchSelected;
+      if (entry.action) {
+        const action = entry.action;
+        return `<button type="button" class="quick-switch-row quick-switch-action${
+          selected ? " selected" : ""
+        }" data-quick-key="${esc(entry.key)}" role="option" aria-selected="${selected}">
+          <span class="qs-icon qs-action-icon">${action.icon}</span>
+          <span class="qs-main">
+            <span class="qs-name">${esc(action.label)}</span>
+            <span class="qs-host">${esc(action.hint)}</span>
+          </span>
+          <span class="qs-side"><span class="qs-action-kind">${esc(
+            action.status,
+          )}</span></span>
+        </button>`;
+      }
+
+      const service = entry.service!;
       const icon = state.icons[service.id];
       const iconMarkup = icon
         ? `<img src="${esc(icon)}" alt="" />`
@@ -2391,13 +2590,14 @@ function renderQuickSwitch(): void {
             }</span>`
           : "";
       const status = quickSwitchState(service);
-      const selected = index === quickSwitchSelected;
-      return `<button type="button" class="quick-switch-row${selected ? " selected" : ""}" data-quick-id="${esc(
-        service.id,
-      )}" role="option" aria-selected="${selected}">
+      return `<button type="button" class="quick-switch-row${
+        selected ? " selected" : ""
+      }" data-quick-key="${esc(entry.key)}" role="option" aria-selected="${selected}">
         <span class="qs-icon${icon ? " has-icon" : ""}" style="--h:${hueOf(service.id)}">${iconMarkup}</span>
         <span class="qs-main">
-          <span class="qs-name">${esc(service.name)}${recent ? '<span class="qs-recent">recent</span>' : ""}</span>
+          <span class="qs-name">${esc(service.name)}${
+            entry.recent ? '<span class="qs-recent">recent</span>' : ""
+          }</span>
           <span class="qs-host">${esc(hostOf(service.url))}</span>
         </span>
         <span class="qs-side">
@@ -2445,8 +2645,21 @@ function toggleQuickSwitch(): void {
   openQuickSwitch();
 }
 
-async function chooseQuickSwitch(id: string): Promise<void> {
+async function chooseQuickSwitch(selection: string): Promise<void> {
   closeQuickSwitch();
+  if (selection.startsWith("act:")) {
+    const key = selection.slice(4);
+    const action = quickActions().find((item) => item.key === key);
+    if (!action) return;
+    try {
+      await action.run();
+    } catch (error) {
+      showError(errorMessage(error));
+    }
+    return;
+  }
+  if (!selection.startsWith("svc:")) return;
+  const id = selection.slice(4);
   try {
     const snapshot = await invoke<Snapshot>("activate_service", { id });
     applySnapshot(snapshot);
@@ -2640,8 +2853,8 @@ function wireEvents(): void {
     }
   });
   quickSwitchList.addEventListener("click", (event) => {
-    const row = (event.target as HTMLElement).closest<HTMLElement>("[data-quick-id]");
-    if (row?.dataset.quickId) void chooseQuickSwitch(row.dataset.quickId);
+    const row = (event.target as HTMLElement).closest<HTMLElement>("[data-quick-key]");
+    if (row?.dataset.quickKey) void chooseQuickSwitch(row.dataset.quickKey);
   });
   byId("sidebar-empty-add").addEventListener("click", () => openServiceDialog());
 
@@ -3113,7 +3326,7 @@ function wireBackendEvents(): void {
   });
 
   void listen("check-updates", () => {
-    void checkForUpdates(true);
+    void checkForUpdates(true, true);
   });
 
   void listen<string>("icon-error", (event) => {

@@ -2,7 +2,7 @@
 """Audit favicon discovery for every URL in the Ferdium quick-add catalog.
 
 This mirrors the app's candidate order closely enough to answer "which catalog
-entries resolve to an image?" without adding 441 services to the running app.
+entries resolve to an image?" without adding every service to the running app.
 
 Usage:
     python3 scripts/audit-icons.py [--concurrency 16] [--timeout 6]

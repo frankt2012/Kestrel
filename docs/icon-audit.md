@@ -1,3 +1,9 @@
+> **0.2.0 update:** The 2026-12-08 audit below covered the original 441-entry catalog.
+> Three defunct services (Flowdock, Microsoft Kaizala, Stride) were removed, and
+> BigBlueButton now asks for a team/server URL instead of using a placeholder
+> URL. The remaining unresolved live entries use Kestrel's generated initial
+> tiles because placeholder favicons smaller than 16×16 are rejected.
+
 # Catalog icon audit
 
 Generated: 2026-12-08 13:57:45

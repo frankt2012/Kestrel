@@ -1,3 +1,4 @@
+use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs;
@@ -495,9 +496,98 @@ impl ConfigStore {
             .map_err(|error| io::Error::other(error.to_string()))?;
         let tmp = self.path.with_extension("json.tmp");
         fs::write(&tmp, json)?;
+        self.maybe_roll_backup();
         fs::rename(&tmp, &self.path)?;
         Ok(())
     }
+
+    /// Keeps the last few structural states in `backups/`. Active-service
+    /// switches and sidebar layout tweaks do not create noisy snapshots.
+    fn maybe_roll_backup(&self) {
+        let Some(dir) = self.path.parent() else {
+            return;
+        };
+        let Ok(raw) = fs::read_to_string(&self.path) else {
+            return;
+        };
+        let Ok(existing) = serde_json::from_str::<Config>(&raw) else {
+            return;
+        };
+        let backup_dir = dir.join("backups");
+        if let Ok(entries) = fs::read_dir(&backup_dir) {
+            let mut names: Vec<String> = entries
+                .filter_map(|entry| entry.ok())
+                .filter_map(|entry| entry.file_name().into_string().ok())
+                .filter(|name| is_backup_name(name))
+                .collect();
+            names.sort();
+            if let Some(latest) = names.last() {
+                if let Ok(contents) = fs::read_to_string(backup_dir.join(latest)) {
+                    if let Ok(config) = serde_json::from_str::<Config>(&contents) {
+                        if backup_signature(&config) == backup_signature(&existing) {
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        if fs::create_dir_all(&backup_dir).is_err() {
+            return;
+        }
+        let stamp = Local::now().format("%Y%m%d-%H%M%S").to_string();
+        let mut sequence = 1u32;
+        let name = loop {
+            let candidate = format!("config-{stamp}-{sequence:02}.json");
+            if !backup_dir.join(&candidate).exists() {
+                break candidate;
+            }
+            sequence += 1;
+        };
+        if fs::write(backup_dir.join(name), raw.as_bytes()).is_err() {
+            return;
+        }
+
+        let mut backups: Vec<PathBuf> = fs::read_dir(&backup_dir)
+            .ok()
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+            .filter(|path| {
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(is_backup_name)
+            })
+            .collect();
+        backups.sort();
+        let keep = 5usize;
+        if backups.len() > keep {
+            for path in &backups[..backups.len() - keep] {
+                let _ = fs::remove_file(path);
+            }
+        }
+    }
+}
+
+fn is_backup_name(name: &str) -> bool {
+    name.starts_with("config-") && name.ends_with(".json")
+}
+
+fn backup_signature(config: &Config) -> String {
+    #[derive(Serialize)]
+    struct Structural<'a> {
+        version: u32,
+        services: &'a [Service],
+        workspaces: &'a [Workspace],
+        settings: &'a Settings,
+    }
+    serde_json::to_string(&Structural {
+        version: config.version,
+        services: &config.services,
+        workspaces: &config.workspaces,
+        settings: &config.settings,
+    })
+    .unwrap_or_default()
 }
 
 /// Validates and normalizes a service submitted from the UI.
@@ -811,6 +901,7 @@ fn unix_secs() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn migrates_v3_services_into_a_default_workspace() {
@@ -870,5 +961,55 @@ mod tests {
         assert_eq!(Settings::default().accent_preset, "blue");
         assert_eq!(sanitize_accent_preset("not-a-preset"), "blue");
         assert_eq!(sanitize_accent_preset("sky"), "sky");
+    }
+
+    #[test]
+    fn rolling_backups_skip_layout_only_saves_and_keep_five() {
+        let dir = std::env::temp_dir().join(format!("kestrel-backup-test-{}", Uuid::new_v4()));
+        fs::create_dir_all(&dir).expect("temp config dir");
+        let mut config = Config::default();
+        normalize(&mut config);
+        fs::write(
+            dir.join("config.json"),
+            serde_json::to_vec_pretty(&config).expect("serialize config"),
+        )
+        .expect("seed config");
+
+        let mut store = ConfigStore::load(dir.clone()).expect("load config");
+        let backups = |dir: &Path| -> Vec<String> {
+            let mut names: Vec<String> = fs::read_dir(dir.join("backups"))
+                .map(|entries| {
+                    entries
+                        .filter_map(|entry| entry.ok())
+                        .filter_map(|entry| entry.file_name().into_string().ok())
+                        .filter(|name| is_backup_name(name))
+                        .collect()
+                })
+                .unwrap_or_default();
+            names.sort();
+            names
+        };
+
+        // Layout-only saves should not churn the backup set.
+        store.config_mut().active_service_id = None;
+        store.save().expect("save active service");
+        assert_eq!(backups(&dir).len(), 1);
+
+        // Structural edits roll the previous state into the backup folder.
+        for (index, accent) in ["sky", "teal", "mint", "green", "amber", "rose", "violet"]
+            .into_iter()
+            .enumerate()
+        {
+            store.config_mut().settings.accent_preset = accent.to_string();
+            store.save().expect("save structural change");
+            assert!(backups(&dir).len() <= 5, "backup count after save {index}");
+        }
+        let names = backups(&dir);
+        assert_eq!(names.len(), 5);
+        let mut sorted = names.clone();
+        sorted.sort();
+        assert_eq!(names, sorted);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

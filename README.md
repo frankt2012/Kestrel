@@ -31,7 +31,7 @@ It requires **macOS 14 Sonoma or newer**.
    ```bash
    xattr -dr com.apple.quarantine /Applications/Kestrel.app
    ```
-3. Click **+** and pick from 438 service presets — or paste any URL.
+3. Click **+** and pick from 436 service presets — or paste any URL.
 
 > Kestrel 0.1.0 is ad-hoc signed. A Developer ID-signed and notarized build is
 > planned. Auto-updates use a separate minisign key and are verified before
@@ -54,7 +54,7 @@ It requires **macOS 14 Sonoma or newer**.
 
 ## Screenshots
 
-### Add a service from 438 presets, or paste any URL
+### Add a service from 436 presets, or paste any URL
 
 ![Add service dialog with presets](docs/screenshots/02-add-service.png)
 
@@ -200,7 +200,7 @@ WKWebView caveats.
   **Chrome macOS**, or a **custom** string.
 - Switch services with **⌘1 … ⌘9** and reload with **⌘R** even while a service
   page has focus.
-- Searchable quick-add catalog of **438 Ferdium recipes**: WhatsApp, Google
+- Searchable quick-add catalog of **436 Ferdium recipes**: WhatsApp, Google
   Messages, Telegram, Slack, Discord, Gmail, Notion, Jira, Nextcloud, and more.
   Entries needing a team or self-hosted server URL are marked **URL** and ask
   for it instead of guessing.
@@ -315,18 +315,20 @@ Stage 3.3 additions:
 
 ### Catalog icon audit
 
-`python3 scripts/audit-icons.py` checks every URL in the 438-entry quick-add
+`python3 scripts/audit-icons.py` checks every URL in the 436-entry quick-add
 catalog using the app's favicon order (page icons, conventional paths, Google
 product artwork, DuckDuckGo, Google, Yandex) and writes
 `docs/icon-audit.md` plus `docs/icon-audit.json`. Run
 `python3 scripts/icon-audit-gallery.py` to render `docs/icon-audit.html`, a
 visual grid of every catalog icon and its initial-letter fallback. In 0.2.0 the
-catalog was cleaned up: three defunct services (Flowdock, Microsoft Kaizala,
-Stride) were removed and BigBlueButton now asks for a team/server URL instead
-of shipping a placeholder domain. The 2026-12-08 audit resolved **358 of 370**
-URL entries; the remaining live entries with placeholder-only favicons fall
-back to generated initial-letter tiles because images smaller than 16×16 are
-rejected.
+catalog was cleaned up: five defunct services (Flowdock, Microsoft Kaizala,
+Stride, Sendtask, Magic Level) were removed, BigBlueButton now asks for a
+team/server URL instead of shipping a placeholder domain, stale URLs for JSON
+Crack, Scrumpy, and Toggl Plan (formerly Teamweek) were updated, and
+known-host artwork was added for Postman, Superlist, Shad, and Toggl Plan so
+their icons resolve even when probing fails. The 2026-12-08 audit snapshot is
+kept in `docs/` for history; the current catalog has **436** entries, 364 with
+URLs and 72 that need a team or server URL.
 
 ### Launch-prep additions
 
@@ -456,7 +458,7 @@ For local testing of a quarantined build:
 ├── src/
 │   ├── main.ts                # Shell behaviour + Tauri IPC
 │   ├── styles.css             # Dark, compact UI (no UI framework)
-│   ├── ferdiumTemplates.ts    # Generated 438-service quick-add catalog
+│   ├── ferdiumTemplates.ts    # Generated 436-service quick-add catalog
 │   └── types.ts
 ├── src-tauri/
 │   ├── src/

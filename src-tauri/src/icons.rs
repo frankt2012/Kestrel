@@ -216,7 +216,7 @@ fn auto_candidates(service: &Service) -> Result<Vec<String>, String> {
     let google_host = is_google_host(&host);
     let product_icon = Url::parse(&service.url)
         .ok()
-        .and_then(|url| google_product_icon(&url));
+        .and_then(|url| known_service_icon(&url));
 
     let mut candidates = Vec::new();
     // Google product pages redirect to a shared sign-in page when there is no
@@ -265,6 +265,32 @@ fn auto_candidates(service: &Service) -> Result<Vec<String>, String> {
 
 fn is_google_host(host: &str) -> bool {
     host == "google.com" || host.ends_with(".google.com")
+}
+
+/// Known artwork for services whose web app is behind a login redirect or
+/// whose own favicon probing fails (or points at a placeholder). These are
+/// real icons hosted by the service (or its official brand asset).
+fn known_service_icon(url: &Url) -> Option<String> {
+    if let Some(icon) = google_product_icon(url) {
+        return Some(icon);
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    let icon = match host.as_str() {
+        "web.postman.co" | "www.postman.com" | "postman.com" => {
+            "https://www.postman.com/_mk-www-next/icons/favicon-32x32.png"
+        }
+        "app.superlist.com" | "www.superlist.com" | "superlist.com" => {
+            "https://app.superlist.com/favicon.png"
+        }
+        "my.shad.ir" | "www.shad.ir" | "shad.ir" => {
+            "https://upload.wikimedia.org/wikipedia/commons/e/e1/%D9%86%D8%B4%D8%A7%D9%86%E2%80%8C%D9%88%D8%A7%D8%B1%D9%87%D9%94_%D8%B4%D8%A7%D8%AF.svg"
+        }
+        "plan.toggl.com" | "www.toggl.com" | "toggl.com" => {
+            "https://plan.toggl.com/images/meta/icons/favicon-32x32.png"
+        }
+        _ => return None,
+    };
+    Some(icon.to_string())
 }
 
 /// Google product pages use a shared sign-in origin, and the generic favicon
@@ -738,6 +764,22 @@ mod tests {
         assert!(!is_public_host("127.0.0.1"));
         assert!(!is_public_host("intranet"));
     }
+    #[test]
+    fn known_hosts_get_specific_artwork() {
+        for (host, expected) in [
+            ("https://web.postman.co/home", "postman.com"),
+            ("https://app.superlist.com/", "superlist.com/favicon.png"),
+            ("https://my.shad.ir/", "wikimedia.org"),
+            ("https://plan.toggl.com/", "favicon-32x32.png"),
+        ] {
+            let url = Url::parse(host).unwrap();
+            let icon = known_service_icon(&url).expect("known host icon");
+            assert!(icon.contains(expected), "{host} -> {icon}");
+        }
+        let unknown = Url::parse("https://example.com/").unwrap();
+        assert!(known_service_icon(&unknown).is_none());
+    }
+
     #[test]
     fn google_products_get_specific_artwork() {
         let keep = Url::parse("https://keep.google.com/u/0/").unwrap();

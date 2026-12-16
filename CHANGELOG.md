@@ -12,9 +12,12 @@ versioning.
 - Rolling automatic config backups keep the last 5 structural states in a
   `backups/` folder inside the config directory; layout-only saves such as
   switching services do not churn backups.
-- Catalog cleanup: removed defunct Flowdock, Microsoft Kaizala, and Stride
-  entries (438 presets remain), and changed BigBlueButton to request a
-  team/server URL instead of pointing at a placeholder domain.
+- Catalog cleanup: removed defunct Flowdock, Microsoft Kaizala, Stride,
+  Sendtask, and Magic Level entries (436 presets remain); changed
+  BigBlueButton to request a team/server URL instead of pointing at a
+  placeholder domain; updated stale URLs for JSON Crack, Scrumpy, and Toggl
+  Plan (formerly Teamweek); and added known-host artwork so Postman, Superlist,
+  Shad, and Toggl Plan resolve real favicons.
 - Workspaces can be reordered by dragging the grip (or with Option+↑/↓ on a
   focused grip), and the Workspaces dialog now shows each workspace's services
   as chips so they can be dragged between workspaces. The service context menu

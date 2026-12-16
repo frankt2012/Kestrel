@@ -1,8 +1,11 @@
 > **0.2.0 update:** The 2026-12-08 audit below covered the original 441-entry catalog.
-> Three defunct services (Flowdock, Microsoft Kaizala, Stride) were removed, and
-> BigBlueButton now asks for a team/server URL instead of using a placeholder
-> URL. The remaining unresolved live entries use Kestrel's generated initial
-> tiles because placeholder favicons smaller than 16×16 are rejected.
+> Five defunct services (Flowdock, Microsoft Kaizala, Stride, Sendtask, Magic
+> Level) were removed, and BigBlueButton now asks for a team/server URL instead
+> of using a placeholder URL. Stale URLs for JSON Crack, Scrumpy, and Toggl Plan
+> (formerly Teamweek) were updated, and known-host artwork was added for
+> Postman, Superlist, Shad, and Toggl Plan. The current 436-entry catalog has
+> no known live entries forced to fall back to an initial tile; placeholder
+> images smaller than 16×16 are still rejected as a safety net.
 
 # Catalog icon audit
 

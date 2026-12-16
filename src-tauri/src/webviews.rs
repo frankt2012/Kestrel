@@ -1351,21 +1351,40 @@ impl WebviewManager {
 
         let download_app = app.clone();
         builder = builder.on_download(move |_webview, event| {
-            if let DownloadEvent::Requested { url, destination } = event {
-                let name = url
-                    .path_segments()
-                    .and_then(|mut segments| segments.next_back())
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or("download");
-                if let Ok(dir) = download_app.path().download_dir() {
-                    let mut path = dir.join(name);
-                    let mut counter = 1;
-                    while path.exists() {
-                        path = dir.join(format!("{name} ({counter})"));
-                        counter += 1;
+            match event {
+                DownloadEvent::Requested { url, destination } => {
+                    let name = url
+                        .path_segments()
+                        .and_then(|mut segments| segments.next_back())
+                        .filter(|name| !name.is_empty())
+                        .unwrap_or("download");
+                    let mut path = destination.clone();
+                    if let Ok(dir) = download_app.path().download_dir() {
+                        let (stem, extension) = match name.rsplit_once('.') {
+                            Some((stem, extension)) if !stem.is_empty() => {
+                                (stem.to_string(), format!(".{extension}"))
+                            }
+                            _ => (name.to_string(), String::new()),
+                        };
+                        let mut candidate = dir.join(name);
+                        let mut counter = 1;
+                        while candidate.exists() {
+                            candidate = dir.join(format!("{stem} ({counter}){extension}"));
+                            counter += 1;
+                        }
+                        path = candidate;
                     }
-                    *destination = path;
+                    *destination = path.clone();
+                    if let Some(state) = download_app.try_state::<AppState>() {
+                        state.downloads.start(&download_app, &url, &path);
+                    }
                 }
+                DownloadEvent::Finished { url, success, .. } => {
+                    if let Some(state) = download_app.try_state::<AppState>() {
+                        state.downloads.finish(&download_app, &url, success);
+                    }
+                }
+                _ => {}
             }
             true
         });
@@ -1386,11 +1405,32 @@ impl WebviewManager {
         #[cfg(target_os = "macos")]
         crate::drag_strip::refresh(app);
 
+        #[cfg(target_os = "macos")]
+        enable_navigation_gestures(&webview);
+
         self.apply_bounds(&webview);
         let _ = webview.set_zoom(service.zoom_level);
         webviews.insert(service.id.clone(), webview.clone());
         Ok(webview)
     }
+}
+
+/// Let WKWebView handle the system back/forward swipe gesture natively.
+#[cfg(target_os = "macos")]
+fn enable_navigation_gestures(webview: &Webview) {
+    let _ = webview.with_webview(|platform| {
+        let ptr = platform.inner();
+        if ptr.is_null() {
+            return;
+        }
+        let object = ptr.cast::<objc2::runtime::AnyObject>();
+        let _: () = unsafe {
+            objc2::msg_send![
+                object,
+                setAllowsBackForwardNavigationGestures: objc2::runtime::Bool::YES
+            ]
+        };
+    });
 }
 
 /// Web pages open external links through this sentinel so the native

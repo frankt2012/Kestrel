@@ -5,6 +5,11 @@ versioning.
 
 ## Unreleased
 
+- Trackpad back/forward swipe gestures are enabled on service views, and mouse
+  back/forward side buttons navigate service history.
+- Downloads are now tracked in a sidebar **Downloads** panel with live size and
+  status, an activity/unseen badge, native completion notifications, and
+  **Show in Finder**. Download filenames keep their extension when deduplicated.
 - The `⌘K` palette now includes app actions alongside services: Do Not
   Disturb, hibernate inactive services, workspace switches, Manage Workspaces,
   Settings, Add Service, Memory Governor, toggle sidebar, and Check for

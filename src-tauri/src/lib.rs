@@ -1,5 +1,6 @@
 mod commands;
 mod config;
+mod downloads;
 #[cfg(target_os = "macos")]
 mod drag_strip;
 mod governor;
@@ -29,6 +30,7 @@ pub struct AppState {
     pub webviews: WebviewManager,
     pub icons: IconManager,
     pub governor: Governor,
+    pub downloads: downloads::DownloadManager,
     pub focus_epoch: AtomicU64,
 }
 
@@ -64,6 +66,7 @@ pub fn run() {
                 webviews: WebviewManager::default(),
                 icons,
                 governor: Governor::default(),
+                downloads: downloads::DownloadManager::default(),
                 focus_epoch: AtomicU64::new(0),
             });
 
@@ -135,6 +138,9 @@ pub fn run() {
             commands::clear_service_data,
             commands::set_bounds,
             commands::set_overlay_hidden,
+            commands::get_downloads,
+            commands::reveal_download,
+            commands::open_downloads_folder,
             commands::set_drag_strip,
             commands::begin_window_drag,
             commands::go_back,

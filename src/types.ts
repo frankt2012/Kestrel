@@ -157,3 +157,20 @@ export interface UpdateProgress {
   downloaded: number;
   total: number | null;
 }
+
+export type DownloadStatus = "downloading" | "completed" | "failed";
+
+export interface DownloadEntry {
+  id: string;
+  filename: string;
+  url: string;
+  host: string;
+  bytes: number;
+  status: DownloadStatus;
+  startedAt: number;
+  finishedAt: number | null;
+}
+
+export interface DownloadsPayload {
+  downloads: DownloadEntry[];
+}

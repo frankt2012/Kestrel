@@ -47,6 +47,8 @@ It requires **macOS 14 Sonoma or newer**.
   cost a dozen Chromiums.
 - **Keyboard first.** `⌘K` Quick Switch, `⌘1`–`⌘9` service jumps, and a compact
   icon rail keep everything one keystroke away.
+- **Natural navigation.** Two-finger swipe gestures and mouse back/forward side
+  buttons move through each service's history natively.
 - **A real Mac app.** Native notifications, Dock badges, a menu-bar tray, launch
   at login, window-state restore, and a global Do Not Disturb window.
 - **Yours.** No accounts, no telemetry, no cloud sync. Configuration, cookies,
@@ -84,8 +86,12 @@ It requires **macOS 14 Sonoma or newer**.
   per-service mute, and scheduled or global **Do Not Disturb**.
 - **Menu-bar tray**, launch at login, close-to-tray behavior, and persistent
   window size/position.
-- **Custom CSS and JavaScript** per service, zoom, spellcheck, downloads,
+- **Custom CSS and JavaScript** per service, zoom, spellcheck,
   external-link handling, and per-service data clearing.
+- **Downloads panel** in the sidebar with live size/status, a badge while
+  transfers are active or unseen, completion notifications, and **Show in
+  Finder** for recent files. Files save to `~/Downloads` with collision-safe
+  names that keep their extension.
 - **Backup & restore** of services, workspaces, and settings as JSON, plus
   diagnostics and config-folder shortcuts.
 - **Signed auto-updates** from GitHub Releases with download progress and
@@ -306,7 +312,10 @@ Stage 3.3 additions:
 - **WebKit controls**: zoom presets (80–150%), spellcheck on/off, a stored
   proxy field (WKWebView uses the macOS system proxy in this build), and
   **Clear cookies and site data** for one service. Downloads go to
-  `~/Downloads` with collision-safe names.
+  `~/Downloads` with collision-safe names and appear in the sidebar
+  **Downloads** panel with progress, completion status, and **Show in
+  Finder**. Two-finger back/forward swipes and mouse side buttons navigate
+  service history.
 - **Offline/retry overlay** inside a service when the network drops, with a
   Retry button that reloads the page.
 - **Menu-bar tray**: shows the total unread count (or a dot) in the menu bar,

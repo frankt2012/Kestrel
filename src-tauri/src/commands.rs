@@ -2,6 +2,7 @@ use crate::config::{
     sanitize_accent_preset, validate_service, IconMode, Service, ServiceInput, Settings, UiState,
     Workspace,
 };
+use crate::downloads::DownloadEntry;
 use crate::webviews::{Bounds, HibernateReason, Unread, WebviewManager};
 use crate::{icons, menu, unread};
 use crate::{AppState, MAIN_WEBVIEW, MAIN_WINDOW};
@@ -1431,6 +1432,29 @@ pub fn set_overlay_hidden(state: State<'_, AppState>, hidden: bool) -> Result<()
     let active = active_service(&state);
     state.webviews.set_overlay(hidden, active.as_ref());
     Ok(())
+}
+
+#[tauri::command]
+pub fn get_downloads(state: State<'_, AppState>) -> Vec<DownloadEntry> {
+    state.downloads.snapshot()
+}
+
+#[tauri::command]
+pub fn reveal_download(state: State<'_, AppState>, id: String) -> Result<(), String> {
+    state.downloads.reveal(&id)
+}
+
+#[tauri::command]
+pub fn open_downloads_folder(app: AppHandle) -> Result<(), String> {
+    let dir = app
+        .path()
+        .download_dir()
+        .map_err(|error| format!("Could not locate the Downloads folder: {error}"))?;
+    Command::new("open")
+        .arg(&dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| format!("Could not open the Downloads folder: {error}"))
 }
 
 /// Enables the native top-edge drag strip used when a full-bleed service fills

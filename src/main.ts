@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
   Bounds,
+  DownloadEntry,
+  DownloadsPayload,
   GovernorStatus,
   IconMode,
   NotificationPolicy,
@@ -108,6 +110,7 @@ const QUICK_ICONS = {
   add: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
   sidebar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>`,
   memory: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 12 8 8"/><path d="M4 12H2"/></svg>`,
+  downloads: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>`,
 };
 
 interface AccentPreset {
@@ -184,6 +187,8 @@ let memoryPollTimer: number | undefined;
 let booted = false;
 let quickSwitchItems: string[] = [];
 let quickSwitchSelected = 0;
+let downloads: DownloadEntry[] = [];
+const unseenDownloadIds = new Set<string>();
 let lastBoundsKey = "";
 let boundsFrame = 0;
 let loadingId: string | null = null;
@@ -308,6 +313,11 @@ const workspacesDialog = byId<HTMLDialogElement>("workspaces-dialog");
 const workspaceList = byId("workspace-list");
 const workspaceNameInput = byId<HTMLInputElement>("workspace-name");
 const workspaceCreate = byId<HTMLButtonElement>("workspace-create");
+const downloadsDialog = byId<HTMLDialogElement>("downloads-dialog");
+const downloadList = byId("download-list");
+const downloadBadge = byId("download-badge");
+const openDownloads = byId<HTMLButtonElement>("open-downloads");
+const openDownloadsFolder = byId<HTMLButtonElement>("open-downloads-folder");
 const settingsDialog = byId<HTMLDialogElement>("settings-dialog");
 const settingsForm = byId<HTMLFormElement>("settings-form");
 const accentPresets = byId("accent-presets");
@@ -384,6 +394,7 @@ const DIALOGS = [
   iconDialog,
   workspacesDialog,
   workspaceRenameDialog,
+  downloadsDialog,
   updateDialog,
   memoryDialog,
   quickSwitchDialog,
@@ -2442,6 +2453,15 @@ function quickActions(): QuickAction[] {
     run: () => openMemoryDialog(),
   });
   actions.push({
+    key: "downloads",
+    label: "Open Downloads",
+    hint: "Recent files and Show in Finder",
+    keywords: "downloads files finder transfers",
+    icon: QUICK_ICONS.downloads,
+    status: "Action",
+    run: () => openDownloadsDialog(),
+  });
+  actions.push({
     key: "toggle-sidebar",
     label: state.ui.sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar",
     hint: "Layout",
@@ -2666,6 +2686,110 @@ async function chooseQuickSwitch(selection: string): Promise<void> {
   } catch (error) {
     showError(errorMessage(error));
   }
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${
+    units[unit]
+  }`;
+}
+
+function updateDownloadBadge(): void {
+  const active = downloads.filter((item) => item.status === "downloading").length;
+  const total = active + unseenDownloadIds.size;
+  downloadBadge.textContent = total > 0 ? String(total) : "";
+  downloadBadge.classList.toggle("hidden", total === 0);
+  downloadBadge.classList.toggle("pulsing", active > 0);
+}
+
+function renderDownloads(): void {
+  updateDownloadBadge();
+  if (!downloadsDialog.open) return;
+
+  if (downloads.length === 0) {
+    downloadList.innerHTML =
+      '<div class="download-empty">Downloads will appear here.</div>';
+    return;
+  }
+
+  downloadList.innerHTML = downloads
+    .map((item) => {
+      const statusText =
+        item.status === "downloading"
+          ? "Downloading…"
+          : item.status === "completed"
+            ? "Completed"
+            : "Failed";
+      const metaParts = [item.host, statusText];
+      if (item.status !== "failed" && item.bytes > 0) {
+        metaParts.push(formatBytes(item.bytes));
+      }
+      const progress =
+        item.status === "downloading"
+          ? '<span class="download-progress"><span></span></span>'
+          : "";
+      const action =
+        item.status === "completed"
+          ? `<button type="button" class="download-action" data-download-reveal="${esc(
+              item.id,
+            )}">Show in Finder</button>`
+          : "";
+      return `<div class="download-row ${item.status}">
+        <span class="download-icon">${QUICK_ICONS.downloads}</span>
+        <span class="download-main">
+          <span class="download-name" title="${esc(item.filename)}">${esc(
+            item.filename,
+          )}</span>
+          <span class="download-meta${
+            item.status === "failed" ? " failed" : ""
+          }">${esc(metaParts.filter(Boolean).join(" · "))}</span>
+          ${progress}
+        </span>
+        ${action}
+      </div>`;
+    })
+    .join("");
+}
+
+function handleDownloadsChanged(next: DownloadEntry[]): void {
+  const previous = new Map(downloads.map((item) => [item.id, item.status]));
+  for (const item of next) {
+    if (
+      item.status !== "downloading" &&
+      previous.get(item.id) === "downloading" &&
+      !downloadsDialog.open
+    ) {
+      unseenDownloadIds.add(item.id);
+    }
+  }
+  downloads = next;
+  renderDownloads();
+}
+
+async function refreshDownloads(): Promise<void> {
+  try {
+    downloads = await invoke<DownloadEntry[]>("get_downloads");
+    renderDownloads();
+  } catch (error) {
+    console.warn("Could not load downloads", error);
+  }
+}
+
+function openDownloadsDialog(): void {
+  closeServiceMenu(false);
+  unseenDownloadIds.clear();
+  downloadsDialog.showModal();
+  renderDownloads();
+  syncOverlay();
+  void refreshDownloads();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -3201,6 +3325,22 @@ function wireEvents(): void {
     settingsAccentSelected = null;
   });
   openMemory.addEventListener("click", () => openMemoryDialog());
+  openDownloads.addEventListener("click", () => openDownloadsDialog());
+  openDownloadsFolder.addEventListener("click", () => {
+    void invoke("open_downloads_folder").catch((error: unknown) =>
+      showError(errorMessage(error)),
+    );
+  });
+  downloadList.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>(
+      "[data-download-reveal]",
+    );
+    const id = button?.dataset.downloadReveal;
+    if (!id) return;
+    void invoke("reveal_download", { id }).catch((error: unknown) =>
+      showError(errorMessage(error)),
+    );
+  });
   settingAutoHibernate.addEventListener("change", syncSettingsControls);
   settingMemoryGuard.addEventListener("change", syncSettingsControls);
   settingDndEnabled.addEventListener("change", syncSettingsControls);
@@ -3316,6 +3456,11 @@ function wireBackendEvents(): void {
     state.unread = event.payload.unread;
     renderSidebar();
   });
+
+  void listen<DownloadsPayload>("downloads-changed", (event) => {
+    handleDownloadsChanged(event.payload.downloads);
+  });
+  void refreshDownloads();
 
   void listen<UpdateProgress>("update-progress", (event) => {
     const { downloaded, total } = event.payload;

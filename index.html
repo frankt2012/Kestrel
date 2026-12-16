@@ -127,6 +127,15 @@
               </svg>
               <span>Memory</span>
             </button>
+            <button type="button" id="open-downloads" class="foot-btn" title="Downloads">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12" />
+                <path d="m7 10 5 5 5-5" />
+                <path d="M4 19h16" />
+              </svg>
+              <span>Downloads</span>
+              <i id="download-badge" class="download-badge hidden" aria-hidden="true"></i>
+            </button>
             <button type="button" id="open-settings" class="foot-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3" />
@@ -504,6 +513,29 @@
         <span>Remove service</span>
       </button>
     </div>
+
+    <dialog id="downloads-dialog" class="dialog dialog-sm">
+      <div class="dialog-form">
+        <div class="dialog-head">
+          <div>
+            <h2>Downloads</h2>
+            <p class="dialog-subtitle">Files are saved to your Downloads folder.</p>
+          </div>
+          <button type="button" class="icon-btn dialog-close" data-close="downloads-dialog" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="dialog-body">
+          <div id="download-list" class="download-list"></div>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn ghost download-folder-btn" id="open-downloads-folder">Open Downloads Folder</button>
+          <button type="button" class="btn ghost" data-close="downloads-dialog">Close</button>
+        </div>
+      </div>
+    </dialog>
 
     <dialog id="settings-dialog" class="dialog">
       <form id="settings-form" class="dialog-form">

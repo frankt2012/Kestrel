@@ -4153,3 +4153,55 @@ body.workspace-reordering * {
 .download-folder-btn {
   margin-right: auto;
 }
+
+
+/* --------------------------------------------------------------------------
+   Service crash recovery
+   -------------------------------------------------------------------------- */
+
+.service-item.crashed .service-name {
+  color: var(--text);
+}
+
+.service-item.crashed .service-host {
+  color: #ffb454;
+}
+
+.service-item.crashed .service-icon {
+  opacity: 0.82;
+}
+
+.crash-mark {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 4px;
+  color: #ffb454;
+  vertical-align: -1px;
+}
+
+.crash-mark svg {
+  width: 9px;
+  height: 9px;
+}
+
+.crash-state .crash-art {
+  border-color: rgba(255, 180, 84, 0.3);
+  background: rgba(255, 180, 84, 0.1);
+  color: #ffb454;
+}
+
+.crash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.qs-state.crashed {
+  color: #ffb454;
+}
+
+.memory-state.crashed {
+  color: #ffb454;
+}

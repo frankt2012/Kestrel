@@ -99,6 +99,8 @@ const ICONS = {
   muted: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>`,
   grip: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>`,
   workspace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  crash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+  reload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
 };
 
 const QUICK_ICONS = {
@@ -166,6 +168,7 @@ let state: Snapshot = {
   activeUrl: null,
   sleepingServiceIds: [],
   loadedServiceIds: [],
+  crashedServiceIds: [],
   unread: {},
   icons: {},
   error: null,
@@ -297,6 +300,11 @@ const sleepingState = byId("sleeping-state");
 const sleepingTitle = byId("sleeping-title");
 const sleepingText = byId("sleeping-text");
 const wakeActive = byId<HTMLButtonElement>("wake-active");
+const crashState = byId("crash-state");
+const crashTitle = byId("crash-title");
+const crashText = byId("crash-text");
+const reloadCrashed = byId<HTMLButtonElement>("reload-crashed");
+const openCrashedBrowser = byId<HTMLButtonElement>("open-crashed-browser");
 
 const serviceMenu = byId("service-menu");
 const menuSleepLabel = byId("menu-sleep-label");
@@ -476,6 +484,10 @@ function isSleeping(id: string | null | undefined): boolean {
   return Boolean(id) && state.sleepingServiceIds.includes(id as string);
 }
 
+function isCrashed(id: string | null | undefined): boolean {
+  return Boolean(id) && state.crashedServiceIds.includes(id as string);
+}
+
 function isLoaded(id: string | null | undefined): boolean {
   return Boolean(id) && state.loadedServiceIds.includes(id as string);
 }
@@ -514,7 +526,8 @@ function renderSidebar(): void {
   serviceList.innerHTML = services
     .map((service, index) => {
       const active = service.id === state.activeServiceId;
-      const sleeping = isSleeping(service.id);
+      const crashed = isCrashed(service.id);
+      const sleeping = !crashed && isSleeping(service.id);
       const loaded = isLoaded(service.id);
       const icon = state.icons[service.id];
       const iconMarkup = icon
@@ -532,21 +545,27 @@ function renderSidebar(): void {
           : service.notificationPolicy === "periodic"
             ? `<span class="policy-dot periodic" title="Periodic policy — wakes briefly to check"></span>`
             : "";
-      const hostMarkup = sleeping
-        ? `<span class="sleep-mark">${ICONS.sleep}</span>Sleeping`
-        : `${policyMark}${esc(hostOf(service.url))}`;
-      const sleepAction = sleeping
-        ? `<button class="mini-btn" type="button" data-action="wake" data-id="${esc(service.id)}" title="Wake ${esc(service.name)}" aria-label="Wake ${esc(service.name)}">${ICONS.wake}</button>`
-        : loaded
-          ? `<button class="mini-btn" type="button" data-action="sleep" data-id="${esc(service.id)}" title="Hibernate ${esc(service.name)}" aria-label="Hibernate ${esc(service.name)}">${ICONS.sleep}</button>`
-          : "";
-      const title = sleeping
-        ? "Sleeping — click to wake · drag to reorder · right-click for more"
-        : "Drag to reorder · Option+↑/↓ · right-click for more";
+      const hostMarkup = crashed
+        ? `<span class="crash-mark">${ICONS.crash}</span>Needs reload`
+        : sleeping
+          ? `<span class="sleep-mark">${ICONS.sleep}</span>Sleeping`
+          : `${policyMark}${esc(hostOf(service.url))}`;
+      const sleepAction = crashed
+        ? `<button class="mini-btn" type="button" data-action="reload" data-id="${esc(service.id)}" title="Reload ${esc(service.name)}" aria-label="Reload ${esc(service.name)}">${ICONS.reload}</button>`
+        : sleeping
+          ? `<button class="mini-btn" type="button" data-action="wake" data-id="${esc(service.id)}" title="Wake ${esc(service.name)}" aria-label="Wake ${esc(service.name)}">${ICONS.wake}</button>`
+          : loaded
+            ? `<button class="mini-btn" type="button" data-action="sleep" data-id="${esc(service.id)}" title="Hibernate ${esc(service.name)}" aria-label="Hibernate ${esc(service.name)}">${ICONS.sleep}</button>`
+            : "";
+      const title = crashed
+        ? "Stopped unexpectedly — click to reload · drag to reorder · right-click for more"
+        : sleeping
+          ? "Sleeping — click to wake · drag to reorder · right-click for more"
+          : "Drag to reorder · Option+↑/↓ · right-click for more";
 
       return `
         <div
-          class="service-item${active ? " active" : ""}${sleeping ? " sleeping" : ""}"
+          class="service-item${active ? " active" : ""}${sleeping ? " sleeping" : ""}${crashed ? " crashed" : ""}"
           role="listitem"
           tabindex="0"
           aria-current="${active ? "true" : "false"}"
@@ -592,11 +611,23 @@ function renderSidebar(): void {
 
 function renderContentState(): void {
   const active = state.services.find((service) => service.id === state.activeServiceId);
-  const sleeping = isSleeping(state.activeServiceId);
+  const crashed = isCrashed(state.activeServiceId);
+  const sleeping = !crashed && isSleeping(state.activeServiceId);
   const noServices = visibleServices().length === 0;
 
   byId("empty-state").classList.toggle("hidden", !noServices);
   sleepingState.classList.toggle("hidden", !sleeping);
+  crashState.classList.toggle("hidden", !crashed);
+
+  if (crashState.classList.contains("hidden") && !crashed) {
+    crashTitle.textContent = "Service needs a reload";
+  }
+  if (crashed && active) {
+    crashTitle.textContent = `${active.name} needs a reload`;
+    crashText.textContent =
+      "This service's WebKit process stopped unexpectedly. Your sign-in, cookies, and profile are kept — reload to continue.";
+  }
+  reloadCrashed.disabled = !crashed;
 
   if (sleeping && active) {
     sleepingTitle.textContent = `${active.name} is sleeping`;
@@ -610,22 +641,19 @@ function renderContentState(): void {
 
 function renderTopbar(): void {
   const active = state.services.find((service) => service.id === state.activeServiceId);
-  const sleeping = isSleeping(state.activeServiceId);
+  const crashed = isCrashed(state.activeServiceId);
+  const sleeping = !crashed && isSleeping(state.activeServiceId);
   const url = state.activeUrl ?? active?.url ?? "";
 
   urlText.textContent = url || "No service selected";
   urlText.title = url;
   document.title = active ? `${active.name} — Kestrel` : "Kestrel";
 
-  const navDisabled = !active || sleeping;
-  for (const selector of [
-    "#nav-back",
-    "#nav-forward",
-    "#nav-reload",
-    "#nav-home",
-  ]) {
+  const navDisabled = !active || sleeping || crashed;
+  for (const selector of ["#nav-back", "#nav-forward", "#nav-home"]) {
     ($(selector) as HTMLButtonElement).disabled = navDisabled;
   }
+  byId<HTMLButtonElement>("nav-reload").disabled = !active || sleeping;
 
   urlPill.classList.toggle("disabled", !active);
   for (const selector of ["#url-copy", "#copy-url", "#open-external"]) {
@@ -752,6 +780,9 @@ async function installUpdate(): Promise<void> {
 
 function applySnapshot(snapshot: Snapshot): void {
   state = { ...snapshot, error: null };
+  if (isCrashed(state.activeServiceId) || isSleeping(state.activeServiceId)) {
+    markLoading(null);
+  }
   if (!settingsDialog.open) {
     applyAccent(state.settings.accentPreset);
   }
@@ -1384,7 +1415,10 @@ function renderGovernorStatus(status: GovernorStatus): void {
 
       let stateLabel = "idle";
       let stateClass = "idle";
-      if (checking) {
+      if (isCrashed(service.id)) {
+        stateLabel = "needs reload";
+        stateClass = "crashed";
+      } else if (checking) {
         stateLabel = "checking";
         stateClass = "checking";
       } else if (loaded) {
@@ -1562,7 +1596,7 @@ async function saveIcon(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 async function activateService(id: string): Promise<void> {
-  if (id === state.activeServiceId && !isSleeping(id)) return;
+  if (id === state.activeServiceId && !isSleeping(id) && !isCrashed(id)) return;
 
   try {
     const snapshot = await invoke<Snapshot>("activate_service", { id });
@@ -1827,7 +1861,8 @@ async function reorderWorkspaces(ids: string[], focusId?: string): Promise<void>
 
 async function nav(command: string): Promise<void> {
   try {
-    await invoke(command);
+    const result = await invoke<Snapshot | undefined>(command);
+    if (result && Array.isArray(result.services)) applySnapshot(result);
   } catch (error) {
     showError(errorMessage(error));
   }
@@ -2558,6 +2593,7 @@ function quickSwitchEntries(): QuickSwitchEntry[] {
 }
 
 function quickSwitchState(service: Service): { label: string; className: string } {
+  if (isCrashed(service.id)) return { label: "Needs reload", className: "crashed" };
   if (service.id === state.activeServiceId) return { label: "Active", className: "active" };
   if (isSleeping(service.id)) return { label: "Sleeping", className: "sleeping" };
   if (isLoaded(service.id)) return { label: "Awake", className: "awake" };
@@ -3004,6 +3040,8 @@ function wireEvents(): void {
         askDelete(id);
       } else if (action.dataset.action === "sleep" && id) {
         void hibernateService(id);
+      } else if (action.dataset.action === "reload" && id) {
+        void activateService(id);
       } else if (action.dataset.action === "wake" && id) {
         void activateService(id);
       }
@@ -3074,6 +3112,9 @@ function wireEvents(): void {
   wakeActive.addEventListener("click", () => {
     if (state.activeServiceId) void activateService(state.activeServiceId);
   });
+
+  reloadCrashed.addEventListener("click", () => void nav("reload_service"));
+  openCrashedBrowser.addEventListener("click", () => void openExternal());
 
   serviceList.addEventListener("keydown", (event) => {
     const item = (event.target as HTMLElement).closest<HTMLElement>(".service-item");

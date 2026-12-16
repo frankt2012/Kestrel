@@ -187,6 +187,24 @@
             </p>
             <button type="button" id="wake-active" class="btn primary">Wake service</button>
           </div>
+
+          <div id="crash-state" class="sleeping-state crash-state hidden">
+            <div class="sleeping-art crash-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+              </svg>
+            </div>
+            <h1 id="crash-title">Service needs a reload</h1>
+            <p id="crash-text">
+              This service's WebKit process stopped unexpectedly. Your sign-in and profile are kept — reload to continue.
+            </p>
+            <div class="crash-actions">
+              <button type="button" id="reload-crashed" class="btn primary">Reload service</button>
+              <button type="button" id="open-crashed-browser" class="btn ghost">Open in Browser</button>
+            </div>
+          </div>
         </main>
       </div>
     </div>

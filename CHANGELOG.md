@@ -5,6 +5,13 @@ versioning.
 
 ## Unreleased
 
+- Service WebKit crashes are recovered in place: when a service's content
+  process terminates, Kestrel destroys the dead view, marks the service
+  **Needs reload** in the sidebar, Quick Switch, and Memory governor, and shows
+  a recovery screen with **Reload service** and **Open in Browser**. Selecting
+  the service, clicking its reload action, or pressing `⌘R` recreates the view
+  with the same profile and cookies. The shell and sign-in windows recover
+  quietly if their content process terminates.
 - Trackpad back/forward swipe gestures are enabled on service views, and mouse
   back/forward side buttons navigate service history.
 - Downloads are now tracked in a sidebar **Downloads** panel with live size and

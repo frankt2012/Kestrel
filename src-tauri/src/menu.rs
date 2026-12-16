@@ -189,7 +189,7 @@ pub fn on_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
             with_active(app, |manager, service| manager.forward(&service.id));
         }
         "reload" => {
-            with_active(app, |manager, service| manager.reload(&service.id));
+            commands::reload_active(app);
         }
         "nav-home" => {
             with_active(app, |manager, service| {

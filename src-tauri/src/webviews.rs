@@ -1,7 +1,7 @@
 use crate::config::Service;
 use crate::{AppState, MAIN_WEBVIEW, MAIN_WINDOW};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -471,6 +471,7 @@ pub struct WebviewManager {
     last_urls: Mutex<HashMap<String, String>>,
     periodic: Mutex<Option<PeriodicCheck>>,
     last_periodic: Mutex<HashMap<String, Instant>>,
+    crashed: Mutex<HashSet<String>>,
 }
 
 impl WebviewManager {
@@ -577,6 +578,34 @@ impl WebviewManager {
 
     pub fn loaded_ids(&self) -> Vec<String> {
         self.webviews.lock().unwrap().keys().cloned().collect()
+    }
+
+    pub fn crashed_ids(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self.crashed.lock().unwrap().iter().cloned().collect();
+        ids.sort();
+        ids
+    }
+
+    pub fn is_crashed(&self, id: &str) -> bool {
+        self.crashed.lock().unwrap().contains(id)
+    }
+
+    /// Called when WebKit reports that this service's web content process
+    /// terminated. The dead view is destroyed and remembered as crashed until
+    /// the user reloads it or selects another service.
+    pub fn mark_crashed(&self, id: &str) -> bool {
+        self.cancel_periodic_for(id);
+        if !self.crashed.lock().unwrap().insert(id.to_string()) {
+            return false;
+        }
+        self.hibernated.lock().unwrap().remove(id);
+        self.inactive_since.lock().unwrap().remove(id);
+        self.media.lock().unwrap().remove(id);
+        if let Some(webview) = self.webviews.lock().unwrap().remove(id) {
+            let _ = webview.hide();
+            let _ = webview.close();
+        }
+        true
     }
 
     pub fn sleeping_ids(&self) -> Vec<String> {
@@ -895,6 +924,7 @@ impl WebviewManager {
     /// hibernation can also mark a never-opened service as sleeping.
     pub fn hibernate(&self, id: &str, reason: HibernateReason) -> bool {
         self.cancel_periodic_for(id);
+        self.crashed.lock().unwrap().remove(id);
         let was_loaded = self.webviews.lock().unwrap().contains_key(id);
         if was_loaded {
             self.close(id);
@@ -1044,6 +1074,7 @@ impl WebviewManager {
     /// Removes all runtime state for a deleted service.
     pub fn forget(&self, id: &str) {
         self.close(id);
+        self.crashed.lock().unwrap().remove(id);
         self.hibernated.lock().unwrap().remove(id);
         self.inactive_since.lock().unwrap().remove(id);
         self.last_used.lock().unwrap().remove(id);
@@ -1075,6 +1106,7 @@ impl WebviewManager {
 
     pub fn close(&self, id: &str) {
         self.cancel_periodic_for(id);
+        self.crashed.lock().unwrap().remove(id);
         if let Some(webview) = self.webviews.lock().unwrap().remove(id) {
             let _ = webview.close();
         }
@@ -1095,6 +1127,7 @@ impl WebviewManager {
         self.last_urls.lock().unwrap().clear();
         self.periodic.lock().unwrap().take();
         self.last_periodic.lock().unwrap().clear();
+        self.crashed.lock().unwrap().clear();
     }
 
     /// Current page URL for a live view, falling back to `None` when the view
@@ -1157,6 +1190,7 @@ impl WebviewManager {
         throttling: BackgroundThrottlingPolicy,
     ) -> Result<Webview, String> {
         let mut webviews = self.webviews.lock().unwrap();
+        self.crashed.lock().unwrap().remove(&service.id);
         if let Some(webview) = webviews.get(&service.id) {
             return Ok(webview.clone());
         }
@@ -1433,6 +1467,11 @@ fn enable_navigation_gestures(webview: &Webview) {
     });
 }
 
+/// Service webviews use the `svc-<id>` label assigned by `Service::webview_label`.
+pub fn service_id_from_label(label: &str) -> Option<&str> {
+    label.strip_prefix("svc-").filter(|id| !id.is_empty())
+}
+
 /// Web pages open external links through this sentinel so the native
 /// navigation policy can hand them to the system browser without exposing IPC.
 fn sentinel_target(url: &Url) -> Option<String> {
@@ -1543,6 +1582,13 @@ mod bounds_tests {
         assert_eq!(bounds.y, 46.5);
         assert_eq!(bounds.width, 812.5);
         assert_eq!(bounds.height, 644.75);
+    }
+
+    #[test]
+    fn service_labels_map_back_to_ids() {
+        assert_eq!(service_id_from_label("svc-abc-123"), Some("abc-123"));
+        assert_eq!(service_id_from_label("main"), None);
+        assert_eq!(service_id_from_label("svc-"), None);
     }
 
     #[test]

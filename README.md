@@ -316,6 +316,12 @@ Stage 3.3 additions:
   **Downloads** panel with progress, completion status, and **Show in
   Finder**. Two-finger back/forward swipes and mouse side buttons navigate
   service history.
+- **Crash recovery.** If WebKit terminates a service's content process (a page
+  crash or memory-pressure kill), Kestrel removes the dead view and shows a
+  recovery screen with **Reload service** and **Open in Browser**. The sidebar,
+  `⌘K` Quick Switch, and Memory governor mark it **Needs reload**; selecting
+  the service, clicking its reload action, or pressing `⌘R` recreates it with
+  the same cookies and profile.
 - **Offline/retry overlay** inside a service when the network drops, with a
   Retry button that reloads the page.
 - **Menu-bar tray**: shows the total unread count (or a dot) in the menu bar,
@@ -1126,6 +1132,13 @@ signs you out of every service.
 The first `cargo tauri dev` compiles the full Tauri/wry dependency graph. Later
 launches are incremental. The shell bundle itself is tiny (`dist/` is ~9 KB
 gzipped JS + ~5 KB gzipped CSS).
+
+**A service says "Needs reload"**
+WebKit's content process for that service stopped unexpectedly, usually
+because of a page crash or macOS memory pressure. Kestrel keeps the shell and
+other services running and destroys the dead view. Click **Reload service**,
+select the service again, or press `⌘R` to recreate it with the same profile
+and cookies. Use **Open in Browser** if that page keeps crashing.
 
 **Google says the browser is not secure**
 This happens when a Google account service uses the Chrome or Default preset.

@@ -488,6 +488,7 @@ pub struct Snapshot {
     pub active_url: Option<String>,
     pub sleeping_service_ids: Vec<String>,
     pub loaded_service_ids: Vec<String>,
+    pub crashed_service_ids: Vec<String>,
     pub unread: HashMap<String, Unread>,
     pub icons: HashMap<String, String>,
     pub error: Option<String>,
@@ -527,6 +528,7 @@ pub fn snapshot(state: &AppState, error: Option<String>) -> Snapshot {
         active_url,
         sleeping_service_ids: state.webviews.sleeping_ids(),
         loaded_service_ids: state.webviews.loaded_ids(),
+        crashed_service_ids: state.webviews.crashed_ids(),
         unread: state.webviews.unread_map(),
         error,
     }
@@ -584,6 +586,26 @@ fn rebuild_menu(app: &AppHandle) {
     if let Err(error) = menu::install(app) {
         eprintln!("kestrel: could not rebuild the app menu: {error}");
     }
+}
+
+/// Called by the app-level WebKit termination hook when a service view's
+/// content process exits. The shell shows a recovery state until the user
+/// reloads the service or activates it again.
+pub fn handle_service_crash(app: &AppHandle, service_id: &str) {
+    let state = app.state::<AppState>();
+    let known = state
+        .store
+        .lock()
+        .unwrap()
+        .config()
+        .services
+        .iter()
+        .any(|service| service.id == service_id);
+    if !known || !state.webviews.mark_crashed(service_id) {
+        return;
+    }
+    let snapshot = snapshot(&state, None);
+    let _ = app.emit_to(MAIN_WEBVIEW, "state-changed", snapshot);
 }
 
 #[tauri::command]
@@ -1495,9 +1517,34 @@ pub fn go_forward(state: State<'_, AppState>) -> Result<(), String> {
     with_active(&state, |manager, service| manager.forward(&service.id))
 }
 
+fn reload_active_impl(app: &AppHandle, state: &AppState) -> Result<Snapshot, String> {
+    let service = active_service(state).ok_or_else(no_active)?;
+    if state.webviews.is_crashed(&service.id) {
+        state.webviews.activate(
+            app,
+            &service,
+            Some(service.id.as_str()),
+            state.webviews.overlay_hidden(),
+        )?;
+        unread::update_dock_badge(app);
+    } else {
+        state.webviews.reload(&service.id)?;
+    }
+    Ok(snapshot(state, None))
+}
+
 #[tauri::command]
-pub fn reload_service(state: State<'_, AppState>) -> Result<(), String> {
-    with_active(&state, |manager, service| manager.reload(&service.id))
+pub fn reload_service(app: AppHandle, state: State<'_, AppState>) -> Result<Snapshot, String> {
+    reload_active_impl(&app, &state)
+}
+
+/// Reload the active service from the native menu. A crashed view is
+/// recreated instead of sending a reload to a dead WKWebView.
+pub fn reload_active(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Err(error) = reload_active_impl(app, &state) {
+        eprintln!("kestrel: could not reload the active service: {error}");
+    }
 }
 
 #[tauri::command]

@@ -46,6 +46,14 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
+        .on_web_content_process_terminate(|webview| {
+            if let Some(service_id) = webviews::service_id_from_label(webview.label()) {
+                commands::handle_service_crash(webview.app_handle(), service_id);
+            } else {
+                // The shell (or a sign-in window) should recover quietly.
+                let _ = webview.reload();
+            }
+        })
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(

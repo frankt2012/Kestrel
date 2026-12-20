@@ -100,7 +100,7 @@ jobs:
           prerelease: false
           tauriScript: npm run tauri
           args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
-          uploadUpdaterJson: true
+          includeUpdaterJson: true
 
       - name: Build unsigned, updater-enabled release
         if: env.HAS_APPLE_CERTIFICATE != 'true'
@@ -118,7 +118,7 @@ jobs:
           prerelease: false
           tauriScript: npm run tauri
           args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
-          uploadUpdaterJson: true
+          includeUpdaterJson: true
 
       - name: Upload checksums
         env:
@@ -128,5 +128,11 @@ jobs:
           set -euo pipefail
           BUNDLE=target/universal-apple-darwin/release/bundle
           cd "$BUNDLE"
-          shasum -a 256 dmg/*.dmg macos/*.app.tar.gz > SHA256SUMS.txt
+          dmg_hash=$(shasum -a 256 dmg/*.dmg | awk '{print $1}')
+          dmg_name=$(basename dmg/*.dmg)
+          tar_hash=$(shasum -a 256 macos/*.app.tar.gz | awk '{print $1}')
+          {
+            printf '%s  %s\n' "$dmg_hash" "$dmg_name"
+            printf '%s  %s\n' "$tar_hash" "Kestrel_universal.app.tar.gz"
+          } > SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt --clobber

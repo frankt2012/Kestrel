@@ -3,7 +3,7 @@
 All notable changes to Kestrel are documented here. Kestrel follows semantic
 versioning.
 
-## Unreleased
+## 0.2.0 — 2026-12-20
 
 - Right-click **Download Image**, **Download Linked File**, and **Download
   Media** now work in service views. WebKit's context-menu downloads use a

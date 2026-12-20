@@ -96,7 +96,7 @@ instead of producing an unverifiable update.
 
 ## Local unsigned release build
 
-This is how 0.1.0 was built. Only the updater key is needed:
+This is how local release builds are produced. Only the updater key is needed:
 
 ```bash
 export TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/kestrel-updater.key"

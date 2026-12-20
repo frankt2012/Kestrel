@@ -1,7 +1,7 @@
 {
   "name": "kestrel",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "A lightweight, native multi-service desktop shell for macOS built with Tauri v2 and WKWebView.",
   "scripts": {

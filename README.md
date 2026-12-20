@@ -33,7 +33,7 @@ It requires **macOS 14 Sonoma or newer**.
    ```
 3. Click **+** and pick from 436 service presets — or paste any URL.
 
-> Kestrel 0.1.0 is ad-hoc signed. A Developer ID-signed and notarized build is
+> Kestrel 0.2.0 is ad-hoc signed. A Developer ID-signed and notarized build is
 > planned. Auto-updates use a separate minisign key and are verified before
 > installation.
 
@@ -374,7 +374,7 @@ A normal `cargo tauri build` produces an ad-hoc local build. Public releases
 have two supported modes:
 
 - **Unsigned (free):** an ad-hoc signed universal DMG. Users apply the
-  documented first-launch Gatekeeper workaround. This is how 0.1.0 ships.
+  documented first-launch Gatekeeper workaround. This is how Kestrel ships.
 - **Signed and notarized:** requires a **Developer ID Application** certificate
   from the paid Apple Developer Program plus notarization credentials.
 
@@ -1164,9 +1164,11 @@ fallback only if Safari is also rejected. See the Google section above.
 - **Stage 3.3:** workspaces with previous-workspace hibernation, recipes-lite
   custom CSS/JS, zoom, spellcheck, proxy field, downloads, per-service data
   clear, an offline/retry overlay, a menu-bar tray, and packaging docs.
-- **Current build:** Stages 1, 2, 3.1, 3.2, and 3.3 are implemented, plus
-  launch-at-login, global DND, config export/import, diagnostics, and signed
-  auto-updates.
+- **Current build (0.2.0):** Stages 1, 2, 3.1, 3.2, and 3.3 are implemented,
+  plus launch-at-login, global DND, config export/import, diagnostics, signed
+  auto-updates, and the 0.2.0 polish: navigation gestures, the Downloads panel,
+  right-click downloads, service crash recovery, drag-reordered workspaces and
+  sidebar rows, command-palette actions, and rolling config backups.
 - **Next:** Developer ID notarization, a strict production CSP, app lock /
   Touch ID, and **Windows and Linux ports**. The cross-platform work will
   replace WKWebView with a portable webview layer while keeping the same shell,

@@ -31,6 +31,7 @@ base64 = "0.22"
 sysinfo = "0.40"
 block2 = "0.6"
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSNotification", "NSOperation"] }
+objc2-foundation = { version = "0.3", features = ["NSNotification", "NSOperation", "NSData", "NSError", "NSString", "NSURL", "NSURLRequest", "NSURLResponse"] }
+objc2-web-kit = { version = "0.3", features = ["WKDownload", "WKDownloadDelegate"] }
 objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSView", "NSWindow", "NSEvent", "NSResponder", "NSGraphics"] }
 tauri-plugin-notification = "2.8.1"

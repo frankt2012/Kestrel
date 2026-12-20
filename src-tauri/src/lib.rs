@@ -85,6 +85,9 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             drag_strip::install(app.handle());
 
+            #[cfg(target_os = "macos")]
+            downloads::install_context_menu_downloads(app.handle());
+
             icons::spawn_startup_fetch(app.handle().clone());
             governor::spawn(app.handle().clone());
             power::install(app.handle().clone());

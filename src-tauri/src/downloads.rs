@@ -49,6 +49,34 @@ pub struct DownloadManager {
     entries: Mutex<Vec<DownloadEntry>>,
 }
 
+/// Picks a collision-safe path in `~/Downloads` for a WebKit-suggested name.
+/// The extension is kept on duplicates (`photo (1).jpg`).
+pub fn unique_download_path(app: &AppHandle, suggested: &str) -> PathBuf {
+    let dir = app
+        .path()
+        .download_dir()
+        .unwrap_or_else(|_| PathBuf::from("."));
+    let raw = Path::new(suggested)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .map(str::trim)
+        .filter(|name| !name.is_empty() && *name != "." && *name != "..")
+        .unwrap_or("download");
+    let (stem, extension) = match raw.rsplit_once('.') {
+        Some((stem, extension)) if !stem.is_empty() && !extension.is_empty() => {
+            (stem.to_string(), format!(".{extension}"))
+        }
+        _ => (raw.to_string(), String::new()),
+    };
+    let mut candidate = dir.join(raw);
+    let mut counter = 1;
+    while candidate.exists() {
+        candidate = dir.join(format!("{stem} ({counter}){extension}"));
+        counter += 1;
+    }
+    candidate
+}
+
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -207,4 +235,188 @@ impl DownloadManager {
             .map(|_| ())
             .map_err(|error| format!("Could not reveal the file in Finder: {error}"))
     }
+}
+
+#[cfg(target_os = "macos")]
+mod context_menu {
+    use super::*;
+    use block2::DynBlock;
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject, Imp, ProtocolObject, Sel};
+    use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadOnly};
+    use objc2_foundation::{
+        MainThreadMarker, NSData, NSError, NSObject, NSObjectProtocol, NSString, NSURLResponse,
+        NSURL,
+    };
+    use objc2_web_kit::{WKDownload, WKDownloadDelegate};
+    use std::cell::{Cell, RefCell};
+    use std::collections::HashMap;
+    use std::sync::OnceLock;
+
+    static APP: OnceLock<AppHandle> = OnceLock::new();
+
+    thread_local! {
+        static DOWNLOAD_DELEGATES: RefCell<HashMap<usize, Retained<ContextDownloadDelegate>>> =
+            RefCell::new(HashMap::new());
+    }
+
+    struct DelegateIvars {
+        app: AppHandle,
+        finished: Cell<bool>,
+    }
+
+    define_class!(
+        #[unsafe(super(NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[ivars = DelegateIvars]
+        #[name = "KestrelContextDownloadDelegate"]
+        struct ContextDownloadDelegate;
+
+        unsafe impl NSObjectProtocol for ContextDownloadDelegate {}
+
+        unsafe impl WKDownloadDelegate for ContextDownloadDelegate {
+            #[unsafe(method(download:decideDestinationUsingResponse:suggestedFilename:completionHandler:))]
+            fn decide_destination(
+                &self,
+                download: &WKDownload,
+                response: &NSURLResponse,
+                suggested_filename: &NSString,
+                completion_handler: &DynBlock<dyn Fn(*mut NSURL)>,
+            ) {
+                let app = &self.ivars().app;
+                let url_string = unsafe { download.originalRequest() }
+                    .and_then(|request| request.URL())
+                    .or_else(|| response.URL())
+                    .and_then(|url| url.absoluteString())
+                    .map(|value| value.to_string());
+                let Some(url) = url_string
+                    .as_deref()
+                    .and_then(|value| Url::parse(value).ok())
+                else {
+                    completion_handler.call((std::ptr::null_mut::<NSURL>(),));
+                    return;
+                };
+
+                let path = unique_download_path(app, &suggested_filename.to_string());
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.downloads.start(app, &url, &path);
+                }
+                let ns_path = NSString::from_str(&path.to_string_lossy());
+                let ns_url = NSURL::fileURLWithPath_isDirectory(&ns_path, false);
+                completion_handler.call((Retained::as_ptr(&ns_url) as *mut NSURL,));
+            }
+
+            #[unsafe(method(downloadDidFinish:))]
+            fn download_finished(&self, download: &WKDownload) {
+                let app = &self.ivars().app;
+                finish_download(app, download, true);
+                self.ivars().finished.set(true);
+            }
+
+            #[unsafe(method(download:didFailWithError:resumeData:))]
+            fn download_failed(
+                &self,
+                download: &WKDownload,
+                _error: &NSError,
+                _resume_data: Option<&NSData>,
+            ) {
+                let app = &self.ivars().app;
+                finish_download(app, download, false);
+                self.ivars().finished.set(true);
+            }
+        }
+    );
+
+    fn download_url(download: &WKDownload) -> Option<Url> {
+        let value = unsafe { download.originalRequest()? }
+            .URL()?
+            .absoluteString()?
+            .to_string();
+        Url::parse(&value).ok()
+    }
+
+    fn finish_download(app: &AppHandle, download: &WKDownload, success: bool) {
+        let Some(url) = download_url(download) else {
+            return;
+        };
+        if let Some(state) = app.try_state::<AppState>() {
+            state.downloads.finish(app, &url, success);
+        }
+    }
+
+    /// WKWebView's context-menu Download Image/Linked File/Media action emits
+    /// the private navigation-delegate callback
+    /// `_webView:contextMenuDidCreateDownload:`. Wry's navigation delegate does
+    /// not implement it, so the WKDownload never gets a delegate and nothing
+    /// happens. Add the optional method before service views are created; each
+    /// created download gets our delegate and standard destination handling.
+    unsafe extern "C-unwind" fn context_menu_did_create_download(
+        _this: *mut AnyObject,
+        _cmd: Sel,
+        _web_view: *mut AnyObject,
+        download_ptr: *mut WKDownload,
+    ) {
+        if download_ptr.is_null() {
+            return;
+        }
+        let Some(app) = APP.get().cloned() else {
+            return;
+        };
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+
+        let download = unsafe { &*download_ptr };
+        let alloc = ContextDownloadDelegate::alloc(mtm).set_ivars(DelegateIvars {
+            app,
+            finished: Cell::new(false),
+        });
+        let delegate: Retained<ContextDownloadDelegate> = unsafe { msg_send![super(alloc), init] };
+        let protocol = ProtocolObject::from_ref(&*delegate);
+        unsafe {
+            download.setDelegate(Some(protocol));
+        }
+
+        let key = download_ptr as usize;
+        DOWNLOAD_DELEGATES.with(|slot| {
+            let mut delegates = slot.borrow_mut();
+            delegates.retain(|_, delegate| !delegate.ivars().finished.get());
+            delegates.insert(key, delegate);
+        });
+    }
+
+    pub fn install(app: &AppHandle) {
+        let _ = APP.set(app.clone());
+        let selector = sel!(_webView:contextMenuDidCreateDownload:);
+        let Some(class) = AnyClass::classes().iter().copied().find(|class| {
+            class
+                .name()
+                .to_string_lossy()
+                .contains("WryNavigationDelegate")
+        }) else {
+            eprintln!("kestrel: could not locate WryNavigationDelegate for context-menu downloads");
+            return;
+        };
+        if class.instance_method(selector).is_some() {
+            return;
+        }
+        let implementation: Imp =
+            unsafe { std::mem::transmute(context_menu_did_create_download as *const ()) };
+        let added = unsafe {
+            objc2::ffi::class_addMethod(
+                class as *const AnyClass as *mut AnyClass,
+                selector,
+                implementation,
+                c"v@:@@".as_ptr(),
+            )
+        };
+        if !added.as_bool() {
+            eprintln!("kestrel: could not attach context-menu download handler");
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub fn install_context_menu_downloads(app: &AppHandle) {
+    context_menu::install(app);
 }

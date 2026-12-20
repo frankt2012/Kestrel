@@ -5,6 +5,14 @@ versioning.
 
 ## Unreleased
 
+- Right-click **Download Image**, **Download Linked File**, and **Download
+  Media** now work in service views. WebKit's context-menu downloads use a
+  private navigation-delegate callback that Tauri/Wry did not forward, so
+  they previously had no destination delegate and silently did nothing. They
+  now save to `~/Downloads`, keep collision-safe extensions, and appear in the
+  **Downloads** panel with size, status, completion notifications, and **Show
+  in Finder**. Navigation downloads also preserve WebKit's suggested filename
+  (including `Content-Disposition` names).
 - Service WebKit crashes are recovered in place: when a service's content
   process terminates, Kestrel destroys the dead view, marks the service
   **Needs reload** in the sidebar, Quick Switch, and Memory governor, and shows

@@ -1387,27 +1387,18 @@ impl WebviewManager {
         builder = builder.on_download(move |_webview, event| {
             match event {
                 DownloadEvent::Requested { url, destination } => {
-                    let name = url
-                        .path_segments()
-                        .and_then(|mut segments| segments.next_back())
-                        .filter(|name| !name.is_empty())
-                        .unwrap_or("download");
-                    let mut path = destination.clone();
-                    if let Ok(dir) = download_app.path().download_dir() {
-                        let (stem, extension) = match name.rsplit_once('.') {
-                            Some((stem, extension)) if !stem.is_empty() => {
-                                (stem.to_string(), format!(".{extension}"))
-                            }
-                            _ => (name.to_string(), String::new()),
-                        };
-                        let mut candidate = dir.join(name);
-                        let mut counter = 1;
-                        while candidate.exists() {
-                            candidate = dir.join(format!("{stem} ({counter}){extension}"));
-                            counter += 1;
-                        }
-                        path = candidate;
-                    }
+                    let suggested = destination
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .map(str::to_owned)
+                        .or_else(|| {
+                            url.path_segments()
+                                .and_then(|mut segments| segments.next_back())
+                                .filter(|name| !name.is_empty())
+                                .map(str::to_owned)
+                        })
+                        .unwrap_or_else(|| "download".to_string());
+                    let path = crate::downloads::unique_download_path(&download_app, &suggested);
                     *destination = path.clone();
                     if let Some(state) = download_app.try_state::<AppState>() {
                         state.downloads.start(&download_app, &url, &path);

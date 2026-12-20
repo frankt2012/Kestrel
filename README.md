@@ -314,7 +314,9 @@ Stage 3.3 additions:
   **Clear cookies and site data** for one service. Downloads go to
   `~/Downloads` with collision-safe names and appear in the sidebar
   **Downloads** panel with progress, completion status, and **Show in
-  Finder**. Two-finger back/forward swipes and mouse side buttons navigate
+  Finder**. Native right-click **Download Image**, **Download Linked File**,
+  and **Download Media** actions save the same way and keep the suggested
+  filename. Two-finger back/forward swipes and mouse side buttons navigate
   service history.
 - **Crash recovery.** If WebKit terminates a service's content process (a page
   crash or memory-pressure kill), Kestrel removes the dead view and shows a

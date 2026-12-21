@@ -21,7 +21,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 
 /// Attach the shortcut listener to one Tauri webview (main shell or service).
 pub fn attach(webview: &Webview) {
-    let app = webview.app_handle().clone();
+    let app = webview.managed_app_handle().clone();
     let _ = webview.with_webview(move |platform| {
         let controller = platform.controller();
         let app = app.clone();

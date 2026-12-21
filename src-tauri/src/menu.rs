@@ -215,7 +215,7 @@ where
     }
 }
 
-fn switch_to_index(app: &AppHandle, index: usize) {
+pub fn switch_to_index(app: &AppHandle, index: usize) {
     let state = app.state::<AppState>();
     let id = {
         let store = state.store.lock().unwrap();

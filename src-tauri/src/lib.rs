@@ -6,9 +6,12 @@ mod drag_strip;
 mod governor;
 mod icons;
 mod menu;
+#[cfg(target_os = "macos")]
 mod migrate;
 mod notifications;
 mod power;
+#[cfg(target_os = "windows")]
+mod shortcuts;
 mod tray;
 mod unread;
 mod updater;
@@ -92,6 +95,9 @@ pub fn run() {
 
             #[cfg(target_os = "macos")]
             downloads::install_context_menu_downloads(app.handle());
+
+            #[cfg(target_os = "windows")]
+            shortcuts::install(app.handle().clone());
 
             icons::spawn_startup_fetch(app.handle().clone());
             governor::spawn(app.handle().clone());

@@ -1444,11 +1444,69 @@ impl WebviewManager {
         #[cfg(target_os = "macos")]
         enable_navigation_gestures(&webview);
 
+        #[cfg(target_os = "windows")]
+        install_process_failed_hook(app, &webview, &service.id);
+
         self.apply_bounds(&webview);
         let _ = webview.set_zoom(service.zoom_level);
         webviews.insert(service.id.clone(), webview.clone());
         Ok(webview)
     }
+}
+
+/// WebView2 has no Tauri termination hook; listen for process failures on the
+/// core webview and route renderer/browser exits into the same crash recovery
+/// state used by the macOS WKWebView path.
+#[cfg(target_os = "windows")]
+fn install_process_failed_hook(app: &AppHandle, webview: &Webview, service_id: &str) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED,
+    };
+    use webview2_com::ProcessFailedEventHandler;
+
+    let app = app.clone();
+    let service_id = service_id.to_string();
+    let _ = webview.with_webview(move |platform| {
+        let controller = platform.controller();
+        let result: windows::core::Result<()> = (|| {
+            let core = unsafe { controller.CoreWebView2()? };
+            let app = app.clone();
+            let service_id = service_id.clone();
+            let handler = ProcessFailedEventHandler::create(Box::new(move |_sender, args| {
+                let Some(args) = args else {
+                    return Ok(());
+                };
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                if unsafe { args.ProcessFailedKind(&mut kind) }.is_ok()
+                    && matches!(
+                        kind,
+                        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                            | COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED
+                            | COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE
+                            | COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+                            | COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED
+                    )
+                {
+                    let app = app.clone();
+                    let service_id = service_id.clone();
+                    // Never close/recreate the view from inside the WebView2 event callback.
+                    std::thread::spawn(move || {
+                        crate::commands::handle_service_crash(&app, &service_id);
+                    });
+                }
+                Ok(())
+            }));
+            let mut token = 0i64;
+            unsafe { core.add_ProcessFailed(&handler, &mut token) }
+        })();
+        if let Err(error) = result {
+            eprintln!("kestrel: could not install WebView2 process-failed hook: {error}");
+        }
+    });
 }
 
 /// Let WKWebView handle the system back/forward swipe gesture natively.

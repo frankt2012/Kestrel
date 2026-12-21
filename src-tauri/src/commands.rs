@@ -1562,6 +1562,31 @@ pub fn go_forward(state: State<'_, AppState>) -> Result<(), String> {
     with_active(&state, |manager, service| manager.forward(&service.id))
 }
 
+/// Shortcut/tray dispatch helpers used by the Windows keyboard hook.
+#[cfg(target_os = "windows")]
+pub fn shortcut_back(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Some(service) = active_service(&state) {
+        let _ = state.webviews.back(&service.id);
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn shortcut_forward(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Some(service) = active_service(&state) {
+        let _ = state.webviews.forward(&service.id);
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn shortcut_home(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Some(service) = active_service(&state) {
+        let _ = state.webviews.home(&service.id, &service.url);
+    }
+}
+
 fn reload_active_impl(app: &AppHandle, state: &AppState) -> Result<Snapshot, String> {
     let service = active_service(state).ok_or_else(no_active)?;
     if state.webviews.is_crashed(&service.id) {

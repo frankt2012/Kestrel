@@ -19,10 +19,22 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VK_OEM_6, VK_R, VK_SHIFT,
 };
 
+fn debug_log(line: &str) {
+    use std::io::Write;
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("C:\\Users\\Public\\KestrelTest\\shortcuts.log")
+    {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 /// Attach the shortcut listener to one Tauri webview (main shell or service).
 pub fn attach(webview: &Webview) {
     let app = webview.app_handle().clone();
     let _ = webview.with_webview(move |platform| {
+        debug_log("attach callback");
         let controller = platform.controller();
         let app = app.clone();
         let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
@@ -43,14 +55,25 @@ pub fn attach(webview: &Webview) {
             if unsafe { args.VirtualKey(&mut virtual_key) }.is_err() {
                 return Ok(());
             }
+            debug_log(&format!(
+                "vk={} ctrl={} shift={} alt={}",
+                virtual_key,
+                key_down(VK_CONTROL),
+                key_down(VK_SHIFT),
+                key_down(VK_MENU)
+            ));
             if handle_key(&app, virtual_key) {
                 let _ = unsafe { args.SetHandled(true) };
             }
             Ok(())
         }));
         let mut token = 0i64;
-        if let Err(error) = unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) } {
-            eprintln!("kestrel: could not install WebView2 shortcut handler: {error}");
+        match unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) } {
+            Ok(()) => debug_log("accelerator handler added"),
+            Err(error) => {
+                debug_log(&format!("accelerator handler failed: {error}"));
+                eprintln!("kestrel: could not install WebView2 shortcut handler: {error}");
+            }
         }
     });
 }

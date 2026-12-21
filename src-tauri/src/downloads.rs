@@ -228,13 +228,29 @@ impl DownloadManager {
         if !path.exists() {
             return Err("That file is no longer in Downloads.".into());
         }
-        Command::new("open")
-            .arg("-R")
-            .arg(&path)
-            .spawn()
-            .map(|_| ())
-            .map_err(|error| format!("Could not reveal the file in Finder: {error}"))
+        reveal_path(&path).map_err(|error| format!("Could not reveal the file: {error}"))
     }
+}
+
+#[cfg(target_os = "macos")]
+fn reveal_path(path: &Path) -> std::io::Result<()> {
+    Command::new("open").arg("-R").arg(path).spawn().map(|_| ())
+}
+
+#[cfg(windows)]
+fn reveal_path(path: &Path) -> std::io::Result<()> {
+    Command::new("explorer.exe")
+        .arg(format!("/select,{}", path.display()))
+        .spawn()
+        .map(|_| ())
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn reveal_path(_path: &Path) -> std::io::Result<()> {
+    Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "Revealing files is not supported on this platform yet.",
+    ))
 }
 
 #[cfg(target_os = "macos")]

@@ -1228,6 +1228,7 @@ impl WebviewManager {
         let mut builder = WebviewBuilder::new(service.webview_label(), WebviewUrl::External(url))
             .focused(false)
             .accept_first_mouse(true)
+            .browser_accelerator_keys(false)
             .background_throttling(throttling)
             .initialization_script(unread_observer_script(service))
             .initialization_script(MEDIA_OBSERVER_SCRIPT)
@@ -1263,6 +1264,8 @@ impl WebviewManager {
         // user's real browser instead of spawning an unmanaged window.
         let popup_app = app.clone();
         let popup_home = Url::parse(&service.url).ok();
+        #[cfg(target_os = "windows")]
+        let popup_profile = service.profile_identifier();
         builder = builder.on_new_window(move |url, features| {
             if let Some(external) = sentinel_target(&url) {
                 let _ = open_in_browser(&popup_app, &external);
@@ -1302,52 +1305,60 @@ impl WebviewManager {
             let nav_label = label.clone();
             let auth_url = url.clone();
 
-            let builder = WebviewWindowBuilder::new(
+            #[allow(unused_mut)]
+            let mut builder = WebviewWindowBuilder::new(
                 &popup_app,
                 &label,
                 tauri::WebviewUrl::External(auth_url),
             )
             .window_features(features)
-            .title("Sign in")
-            .on_navigation(move |target| {
-                let host = target.host_str().unwrap_or("");
-                if is_auth_host(host) {
-                    nav_visited.store(true, Ordering::SeqCst);
-                } else if nav_visited.load(Ordering::SeqCst)
-                    && (target.scheme() == "about" || host_is_internal(host, &nav_home))
-                    && !nav_closing.swap(true, Ordering::SeqCst)
-                {
-                    // Fallback for callback pages that do not emit a finished
-                    // page-load event (SPA redirects).
-                    let app = nav_app.clone();
-                    let label = nav_label.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(Duration::from_millis(3000));
-                        if let Some(window) = app.get_webview_window(&label) {
+            .title("Sign in");
+            #[cfg(target_os = "windows")]
+            {
+                if let Some(profile) = popup_profile {
+                    builder = builder.profile_identifier(profile);
+                }
+            }
+            let builder = builder
+                .on_navigation(move |target| {
+                    let host = target.host_str().unwrap_or("");
+                    if is_auth_host(host) {
+                        nav_visited.store(true, Ordering::SeqCst);
+                    } else if nav_visited.load(Ordering::SeqCst)
+                        && (target.scheme() == "about" || host_is_internal(host, &nav_home))
+                        && !nav_closing.swap(true, Ordering::SeqCst)
+                    {
+                        // Fallback for callback pages that do not emit a finished
+                        // page-load event (SPA redirects).
+                        let app = nav_app.clone();
+                        let label = nav_label.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(Duration::from_millis(3000));
+                            if let Some(window) = app.get_webview_window(&label) {
+                                let _ = window.close();
+                            }
+                        });
+                    }
+                    true
+                })
+                .on_page_load(move |window, payload| {
+                    if payload.event() != PageLoadEvent::Finished {
+                        return;
+                    }
+                    let target = payload.url();
+                    let returned = target.scheme() == "about"
+                        || host_is_internal(target.host_str().unwrap_or(""), &load_home);
+                    if load_visited.load(Ordering::SeqCst)
+                        && returned
+                        && !load_closing.swap(true, Ordering::SeqCst)
+                    {
+                        let window = window.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(Duration::from_millis(1200));
                             let _ = window.close();
-                        }
-                    });
-                }
-                true
-            })
-            .on_page_load(move |window, payload| {
-                if payload.event() != PageLoadEvent::Finished {
-                    return;
-                }
-                let target = payload.url();
-                let returned = target.scheme() == "about"
-                    || host_is_internal(target.host_str().unwrap_or(""), &load_home);
-                if load_visited.load(Ordering::SeqCst)
-                    && returned
-                    && !load_closing.swap(true, Ordering::SeqCst)
-                {
-                    let window = window.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(Duration::from_millis(1200));
-                        let _ = window.close();
-                    });
-                }
-            });
+                        });
+                    }
+                });
 
             match builder.build() {
                 Ok(window) => NewWindowResponse::Create { window },

@@ -618,14 +618,18 @@ fn write_icon(dir: &Path, id: &str, bytes: &[u8], format: ImageFormat) -> Result
 
     match format {
         ImageFormat::Ico => {
-            // Prefer PNG (Safari renders it everywhere); keep the ICO if sips
-            // cannot decode it.
             let ico_path = dir.join(format!("{id}.ico"));
             fs::write(&ico_path, bytes)
                 .map_err(|error| format!("Could not cache the ICO: {error}"))?;
-            let png_path = dir.join(format!("{id}.png"));
-            if convert_with_sips(&ico_path, &png_path).is_ok() {
-                let _ = fs::remove_file(&ico_path);
+            #[cfg(target_os = "macos")]
+            {
+                // Prefer PNG (Safari renders it everywhere); keep the ICO if
+                // sips cannot decode it. Chromium/WebView2 can render ICO
+                // directly, so Windows keeps the cached ICO.
+                let png_path = dir.join(format!("{id}.png"));
+                if convert_with_sips(&ico_path, &png_path).is_ok() {
+                    let _ = fs::remove_file(&ico_path);
+                }
             }
             Ok(())
         }
@@ -633,10 +637,18 @@ fn write_icon(dir: &Path, id: &str, bytes: &[u8], format: ImageFormat) -> Result
             let icns_path = dir.join(format!("{id}.icns"));
             fs::write(&icns_path, bytes)
                 .map_err(|error| format!("Could not cache the ICNS: {error}"))?;
-            let png_path = dir.join(format!("{id}.png"));
-            let converted = convert_with_sips(&icns_path, &png_path);
-            let _ = fs::remove_file(&icns_path);
-            converted.map_err(|_| "Could not convert that ICNS file.".to_string())
+            #[cfg(target_os = "macos")]
+            {
+                let png_path = dir.join(format!("{id}.png"));
+                let converted = convert_with_sips(&icns_path, &png_path);
+                let _ = fs::remove_file(&icns_path);
+                converted.map_err(|_| "Could not convert that ICNS file.".to_string())
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = fs::remove_file(&icns_path);
+                Err("ICNS icons are supported on macOS only. Use PNG or SVG.".into())
+            }
         }
         other => {
             let path = dir.join(format!("{id}.{}", other.ext()));
@@ -645,6 +657,7 @@ fn write_icon(dir: &Path, id: &str, bytes: &[u8], format: ImageFormat) -> Result
     }
 }
 
+#[cfg(target_os = "macos")]
 fn convert_with_sips(input: &Path, output: &Path) -> Result<(), String> {
     let status = std::process::Command::new("sips")
         .args(["-s", "format", "png"])

@@ -10,8 +10,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use chrono::Local;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::io::Write;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -189,7 +188,7 @@ fn switch_workspace_impl(
 }
 
 #[tauri::command]
-pub fn switch_workspace(
+pub async fn switch_workspace(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -201,11 +200,16 @@ pub fn switch_workspace(
 /// Tray-driven workspace switch. Mirrors the command but pushes a fresh
 /// snapshot to the shell because no invoke caller is waiting on it.
 pub fn switch_workspace_from_tray(app: &AppHandle, id: &str) {
-    let state = app.state::<AppState>();
-    if let Err(error) = switch_workspace_impl(app, &state, id) {
-        eprintln!("kestrel: tray workspace switch failed: {error}");
-    }
-    let _ = app.emit_to(MAIN_WEBVIEW, "state-changed", snapshot(&state, None));
+    let app = app.clone();
+    let id = id.to_string();
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        if let Err(error) = switch_workspace_impl(&app, &state, &id) {
+            eprintln!("kestrel: tray workspace switch failed: {error}");
+        }
+        let snapshot = snapshot(&state, None);
+        let _ = app.emit_to(MAIN_WEBVIEW, "state-changed", snapshot);
+    });
 }
 
 /// Tray-driven "sleep other services". Keeps the active service and any
@@ -305,7 +309,7 @@ pub fn reorder_workspaces(
 /// workspace. If the moved service was active, the next service in the current
 /// workspace becomes active (or the workspace shows its empty state).
 #[tauri::command]
-pub fn move_service_to_workspace(
+pub async fn move_service_to_workspace(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -402,7 +406,7 @@ pub fn move_service_to_workspace(
 }
 
 #[tauri::command]
-pub fn delete_workspace(
+pub async fn delete_workspace(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -616,7 +620,7 @@ pub fn get_snapshot(state: State<'_, AppState>) -> Snapshot {
 /// Called by the shell after it knows its content rectangle. Picks the saved
 /// active service (or the first one) and creates its webview.
 #[tauri::command]
-pub fn restore_session(
+pub async fn restore_session(
     app: AppHandle,
     state: State<'_, AppState>,
     bounds: Bounds,
@@ -682,7 +686,7 @@ pub fn restore_session(
 }
 
 #[tauri::command]
-pub fn activate_service(
+pub async fn activate_service(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -721,7 +725,7 @@ pub fn activate_service(
 }
 
 #[tauri::command]
-pub fn save_service(
+pub async fn save_service(
     app: AppHandle,
     state: State<'_, AppState>,
     input: ServiceInput,
@@ -850,7 +854,7 @@ pub fn save_service(
 }
 
 #[tauri::command]
-pub fn delete_service(
+pub async fn delete_service(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -952,7 +956,7 @@ pub fn hibernate_service(state: State<'_, AppState>, id: String) -> Result<Snaps
 }
 
 #[tauri::command]
-pub fn wake_service(
+pub async fn wake_service(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -1084,21 +1088,7 @@ pub async fn import_config(app: AppHandle) -> Result<Option<String>, String> {
 #[tauri::command]
 pub async fn copy_diagnostics(app: AppHandle) -> Result<String, String> {
     let text = diagnostics_text(&app);
-    let mut child = Command::new("pbcopy")
-        .stdin(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("Could not start pbcopy: {error}"))?;
-    if let Some(stdin) = child.stdin.as_mut() {
-        stdin
-            .write_all(text.as_bytes())
-            .map_err(|error| format!("Could not write diagnostics: {error}"))?;
-    }
-    let status = child
-        .wait()
-        .map_err(|error| format!("Could not copy diagnostics: {error}"))?;
-    if !status.success() {
-        return Err("pbcopy did not copy the diagnostics.".into());
-    }
+    write_clipboard(&text)?;
     Ok(text)
 }
 
@@ -1108,11 +1098,27 @@ pub fn open_config_folder(app: AppHandle) -> Result<(), String> {
         .path()
         .app_config_dir()
         .map_err(|error| format!("Could not locate the app config folder: {error}"))?;
-    Command::new("open")
-        .arg(&dir)
-        .spawn()
-        .map(|_| ())
+    open_path_in_file_manager(&dir)
         .map_err(|error| format!("Could not open {}: {error}", dir.display()))
+}
+
+fn open_path_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open").arg(path).spawn().map(|_| ())
+    }
+    #[cfg(windows)]
+    {
+        Command::new("explorer.exe").arg(path).spawn().map(|_| ())
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = path;
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "Opening folders is not supported on this platform yet.",
+        ))
+    }
 }
 
 fn diagnostics_text(app: &AppHandle) -> String {
@@ -1152,7 +1158,7 @@ fn diagnostics_text(app: &AppHandle) -> String {
     format!(
         "Kestrel diagnostics\n\
 Version: {version}\n\
-macOS: {macos} ({build})\n\
+OS: {os}\n\
 Architecture: {arch}\n\
 Config: {config_dir}\n\
 Data: {data_dir}\n\
@@ -1163,8 +1169,7 @@ Memory: {memory:.1}% available ({available_mb} MB of {total_mb} MB), guard {leve
 Settings: fullBleed={full_bleed}, launchAtLogin={launch}, globalDnd={global_dnd}, autoHibernate={auto_hibernate}, idleSeconds={idle}, maxLoadedInactive={max_loaded}, memoryGuard={memory_guard}, periodic={periodic_interval}/{periodic_window}, scheduledDnd={scheduled_dnd}, accent={accent}\n\
 Generated: {generated}",
         version = app.package_info().version,
-        macos = macos_version("-productVersion"),
-        build = macos_version("-buildVersion"),
+        os = platform_os_line(),
         arch = std::env::consts::ARCH,
         config_dir = config_dir,
         data_dir = data_dir,
@@ -1194,6 +1199,36 @@ Generated: {generated}",
     )
 }
 
+fn platform_os_line() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        let version = macos_version("-productVersion");
+        let build = macos_version("-buildVersion");
+        format!("macOS {version} ({build})")
+    }
+    #[cfg(windows)]
+    {
+        let output = Command::new("cmd")
+            .args(["/C", "ver"])
+            .output()
+            .ok()
+            .and_then(|output| String::from_utf8(output.stdout).ok())
+            .unwrap_or_default();
+        let version = output
+            .lines()
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+            .unwrap_or("Windows")
+            .to_string();
+        format!("Windows ({version})")
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        format!("{}", std::env::consts::OS)
+    }
+}
+
+#[cfg(target_os = "macos")]
 fn macos_version(argument: &str) -> String {
     Command::new("sw_vers")
         .arg(argument)
@@ -1229,7 +1264,7 @@ pub fn set_service_muted(
 }
 
 #[tauri::command]
-pub fn clear_service_data(
+pub async fn clear_service_data(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -1472,10 +1507,7 @@ pub fn open_downloads_folder(app: AppHandle) -> Result<(), String> {
         .path()
         .download_dir()
         .map_err(|error| format!("Could not locate the Downloads folder: {error}"))?;
-    Command::new("open")
-        .arg(&dir)
-        .spawn()
-        .map(|_| ())
+    open_path_in_file_manager(&dir)
         .map_err(|error| format!("Could not open the Downloads folder: {error}"))
 }
 
@@ -1496,7 +1528,20 @@ pub fn begin_window_drag(app: tauri::AppHandle, double_click: bool) {
     #[cfg(target_os = "macos")]
     crate::drag_strip::begin_drag(&app, double_click);
     #[cfg(not(target_os = "macos"))]
-    let _ = (app, double_click);
+    {
+        let Some(window) = app.get_window(MAIN_WINDOW) else {
+            return;
+        };
+        if double_click {
+            if window.is_maximized().unwrap_or(false) {
+                let _ = window.unmaximize();
+            } else {
+                let _ = window.maximize();
+            }
+        } else {
+            let _ = window.start_dragging();
+        }
+    }
 }
 
 fn with_active<F>(state: &AppState, action: F) -> Result<(), String>
@@ -1534,17 +1579,23 @@ fn reload_active_impl(app: &AppHandle, state: &AppState) -> Result<Snapshot, Str
 }
 
 #[tauri::command]
-pub fn reload_service(app: AppHandle, state: State<'_, AppState>) -> Result<Snapshot, String> {
+pub async fn reload_service(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Snapshot, String> {
     reload_active_impl(&app, &state)
 }
 
 /// Reload the active service from the native menu. A crashed view is
 /// recreated instead of sending a reload to a dead WKWebView.
 pub fn reload_active(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    if let Err(error) = reload_active_impl(app, &state) {
-        eprintln!("kestrel: could not reload the active service: {error}");
-    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        if let Err(error) = reload_active_impl(&app, &state) {
+            eprintln!("kestrel: could not reload the active service: {error}");
+        }
+    });
 }
 
 #[tauri::command]
@@ -1571,18 +1622,6 @@ pub fn open_active_external(app: AppHandle, state: State<'_, AppState>) -> Resul
 
 /// Brings Kestrel forward and activates a service. Used by notification taps.
 pub fn focus_service(app: &AppHandle, id: &str) {
-    let state = app.state::<AppState>();
-    if let Some(service) = find_service(&state, id) {
-        let active_workspace = {
-            let store = state.store.lock().unwrap();
-            store.config().active_workspace_id.clone()
-        };
-        if active_workspace.as_deref() != Some(service.workspace_id.as_str()) {
-            if let Err(error) = switch_workspace_impl(app, &state, &service.workspace_id) {
-                eprintln!("kestrel: could not switch workspace for notification: {error}");
-            }
-        }
-    }
     if let Some(window) = app.get_window(MAIN_WINDOW) {
         let _ = window.show();
         let _ = window.unminimize();
@@ -1592,7 +1631,15 @@ pub fn focus_service(app: &AppHandle, id: &str) {
 }
 
 /// Menu-driven activation: persist, show, then tell the shell to re-render.
+/// Activated work runs on a worker thread because WebView2 child creation
+/// must not block the UI thread on Windows.
 pub fn switch_from_menu(app: &AppHandle, id: &str) {
+    let app = app.clone();
+    let id = id.to_string();
+    std::thread::spawn(move || switch_from_menu_impl(&app, &id));
+}
+
+fn switch_from_menu_impl(app: &AppHandle, id: &str) {
     let state = app.state::<AppState>();
     if let Some(service) = find_service(&state, id) {
         let active_workspace = {
@@ -1649,12 +1696,19 @@ pub fn handle_window_focus(app: &AppHandle, focused: bool) {
     if focused {
         if let Some(active) = active_service(&state) {
             if state.webviews.wake_background_active(&active.id) {
-                let error = state
-                    .webviews
-                    .activate(app, &active, None, state.webviews.overlay_hidden())
-                    .err();
-                let snapshot = snapshot(&state, error);
-                let _ = app.emit_to(MAIN_WEBVIEW, "state-changed", snapshot);
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    let state = app.state::<AppState>();
+                    let Some(service) = active_service(&state) else {
+                        return;
+                    };
+                    let error = state
+                        .webviews
+                        .activate(&app, &service, None, state.webviews.overlay_hidden())
+                        .err();
+                    let snapshot = snapshot(&state, error);
+                    let _ = app.emit_to(MAIN_WEBVIEW, "state-changed", snapshot);
+                });
             }
         }
         return;
@@ -1735,9 +1789,35 @@ fn write_clipboard(text: &str) -> Result<(), String> {
         Ok(())
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+
+        let mut child = Command::new("clip")
+            .stdin(Stdio::piped())
+            .spawn()
+            .map_err(|error| format!("Could not start clip: {error}"))?;
+
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin
+                .write_all(text.as_bytes())
+                .map_err(|error| format!("Could not copy to the clipboard: {error}"))?;
+        }
+
+        let status = child
+            .wait()
+            .map_err(|error| format!("Could not copy to the clipboard: {error}"))?;
+        if !status.success() {
+            return Err("The clipboard command failed.".into());
+        }
+
+        Ok(())
+    }
+
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = text;
-        Err("Clipboard copy is currently implemented for macOS only.".into())
+        Err("Clipboard copy is not implemented on this platform yet.".into())
     }
 }

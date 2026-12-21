@@ -29,9 +29,11 @@ uuid = { version = "1", features = ["v4"] }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 base64 = "0.22"
 sysinfo = "0.40"
+tauri-plugin-notification = "2.8.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSNotification", "NSOperation", "NSData", "NSError", "NSString", "NSURL", "NSURLRequest", "NSURLResponse"] }
 objc2-web-kit = { version = "0.3", features = ["WKDownload", "WKDownloadDelegate"] }
 objc2-app-kit = { version = "0.3", features = ["NSWorkspace", "NSView", "NSWindow", "NSEvent", "NSResponder", "NSGraphics"] }
-tauri-plugin-notification = "2.8.1"

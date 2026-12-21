@@ -35,9 +35,10 @@ pub struct AppState {
 }
 
 pub fn run() {
+    #[cfg(target_os = "macos")]
     migrate::legacy_identifier();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
@@ -45,15 +46,19 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_notification::init())
-        .on_web_content_process_terminate(|webview| {
-            if let Some(service_id) = webviews::service_id_from_label(webview.label()) {
-                commands::handle_service_crash(webview.app_handle(), service_id);
-            } else {
-                // The shell (or a sign-in window) should recover quietly.
-                let _ = webview.reload();
-            }
-        })
+        .plugin(tauri_plugin_notification::init());
+
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    let builder = builder.on_web_content_process_terminate(|webview| {
+        if let Some(service_id) = webviews::service_id_from_label(webview.label()) {
+            commands::handle_service_crash(webview.app_handle(), service_id);
+        } else {
+            // The shell (or a sign-in window) should recover quietly.
+            let _ = webview.reload();
+        }
+    });
+
+    builder
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(
@@ -176,6 +181,7 @@ pub fn run() {
                     });
                 });
             }
+            #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = event {
                 if let Some(window) = app.get_window(MAIN_WINDOW) {
                     let _ = window.show();

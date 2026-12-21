@@ -8,8 +8,7 @@
 use crate::{commands, menu, MAIN_WEBVIEW};
 use std::sync::OnceLock;
 use tauri::{AppHandle, Emitter};
-use windows::Win32::Foundation::HINSTANCE;
-use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_B, VK_CONTROL, VK_D, VK_H, VK_K, VK_MENU, VK_N, VK_OEM_4,
@@ -23,11 +22,23 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 
+fn debug_log(line: &str) {
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("C:\\Users\\Public\\KestrelTest\\shortcuts.log")
+    {
+        use std::io::Write;
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 pub fn install(app: AppHandle) {
     let _ = APP.set(app);
     std::thread::Builder::new()
         .name("kestrel-shortcuts".into())
         .spawn(|| unsafe {
+            debug_log("install thread started");
             let module = GetModuleHandleW(None)
                 .map(|module| HINSTANCE(module.0))
                 .unwrap_or_default();
@@ -35,14 +46,12 @@ pub fn install(app: AppHandle) {
             {
                 Ok(hook) => hook,
                 Err(error) => {
-                    let _ = std::fs::write(
-                        std::env::temp_dir().join("kestrel-shortcuts.log"),
-                        format!("install failed: {error}\n"),
-                    );
+                    debug_log(&format!("install failed: {error}"));
                     eprintln!("kestrel: could not install Windows keyboard shortcut hook: {error}");
                     return;
                 }
             };
+            debug_log("hook installed");
             let mut message = MSG::default();
             while GetMessageW(&mut message, None, 0, 0).as_bool() {
                 let _ = TranslateMessage(&message);
@@ -56,7 +65,18 @@ pub fn install(app: AppHandle) {
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
         let keyboard = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        if foreground_is_kestrel() && handle_key(keyboard.vkCode) {
+        let is_kestrel = foreground_is_kestrel();
+        if matches!(keyboard.vkCode, 0x31..=0x39) {
+            debug_log(&format!(
+                "key {} foreground={} ctrl={} alt={} shift={}",
+                keyboard.vkCode,
+                is_kestrel,
+                key_down(VK_CONTROL),
+                key_down(VK_MENU),
+                key_down(VK_SHIFT)
+            ));
+        }
+        if is_kestrel && handle_key(keyboard.vkCode) {
             return LRESULT(1);
         }
     }
@@ -92,11 +112,7 @@ fn handle_key(vk: u32) -> bool {
     let shift = key_down(VK_SHIFT);
 
     if (0x31..=0x39).contains(&vk) && !shift {
-        let _ = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(std::env::temp_dir().join("kestrel-shortcuts.log"))
-            .and_then(|mut f| std::io::Write::write_all(&mut f, format!("key {vk}\n").as_bytes()));
+        debug_log(&format!("dispatch switch index {}", vk - 0x31));
         menu::switch_to_index(app, (vk - 0x31) as usize);
         return true;
     }

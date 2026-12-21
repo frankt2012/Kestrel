@@ -54,7 +54,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", "Helvetica Neue", sans-serif;
   font-size: 13px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -4204,4 +4204,33 @@ body.workspace-reordering * {
 
 .memory-state.crashed {
   color: #ffb454;
+}
+
+
+/* --------------------------------------------------------------------------
+   Windows platform adaptations (native title bar + WebView2)
+   -------------------------------------------------------------------------- */
+
+.win-only {
+  display: none !important;
+}
+
+html.platform-windows .mac-only {
+  display: none !important;
+}
+
+html.platform-windows .win-only {
+  display: inline !important;
+}
+
+html.platform-windows .traffic-gap {
+  flex: 0 0 8px;
+}
+
+html.platform-windows .topbar {
+  padding-left: 8px;
+}
+
+html.platform-windows .sidebar-head {
+  padding-top: 4px;
 }

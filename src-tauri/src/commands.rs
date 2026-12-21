@@ -496,6 +496,7 @@ pub struct Snapshot {
     pub unread: HashMap<String, Unread>,
     pub icons: HashMap<String, String>,
     pub error: Option<String>,
+    pub platform: &'static str,
 }
 
 pub fn snapshot(state: &AppState, error: Option<String>) -> Snapshot {
@@ -535,6 +536,7 @@ pub fn snapshot(state: &AppState, error: Option<String>) -> Snapshot {
         crashed_service_ids: state.webviews.crashed_ids(),
         unread: state.webviews.unread_map(),
         error,
+        platform: std::env::consts::OS,
     }
 }
 

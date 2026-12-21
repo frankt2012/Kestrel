@@ -166,7 +166,7 @@
               </div>
               <h1>All your services,<br />one quiet window.</h1>
               <p>
-                Each service gets its own native WebKit view, with a per-service
+                Each service gets its own <span class="mac-only">native WebKit view</span><span class="win-only">native WebView2 view</span>, with a per-service
                 User-Agent and isolated cookies. Add WhatsApp Web, Google Messages,
                 Slack and more — then switch with <kbd>⌘1</kbd>–<kbd>⌘9</kbd>.
               </p>
@@ -234,8 +234,10 @@
             <input id="service-url" name="url" type="text" placeholder="https://web.whatsapp.com" autocomplete="off" spellcheck="false" required />
             <p class="help">Only http and https are allowed. If you omit the scheme, <code>https://</code> is added.</p>
             <p id="google-help" class="help warn hidden">
-              Google account services require the <strong>Safari macOS</strong> preset. Chrome and
-              Default are rejected as embedded browsers.
+              <span class="mac-only">Google account services require the <strong>Safari macOS</strong> preset. Chrome and
+              Default are rejected as embedded browsers.</span>
+              <span class="win-only">Google account services work best with the <strong>Chrome (Windows)</strong> preset.
+              The Default Edge WebView2 agent may be rejected.</span>
               <button type="button" class="link-btn" id="google-use-safari">Use Safari macOS</button>
               QR-paired services such as Google Messages are unaffected.
             </p>
@@ -246,7 +248,7 @@
             </label>
             <p class="help">
               Gives the page more vertical space. With full-bleed enabled, it also
-              lets the page fill under the traffic lights. Back, forward, reload,
+              lets the page fill <span class="mac-only">under the traffic lights</span><span class="win-only">to the top edge</span>. Back, forward, reload,
               and home stay available from the menu and keyboard shortcuts.
             </p>
             <label class="check-row toolbar-check">
@@ -277,7 +279,7 @@
           </details>
 
           <details id="controls-details" class="advanced-details">
-            <summary>WebKit controls</summary>
+            <summary data-win-text="WebView2 controls">WebKit controls</summary>
             <div class="advanced-body">
               <div class="policy-select-row">
                 <label for="service-zoom">Zoom</label>
@@ -296,8 +298,8 @@
               </label>
               <div class="field">
                 <label for="service-proxy">Proxy</label>
-                <input id="service-proxy" type="text" autocomplete="off" spellcheck="false" placeholder="Uses the macOS system proxy" />
-                <p class="help">WKWebView uses the system proxy in this build; the value is stored for future native support.</p>
+                <input id="service-proxy" type="text" autocomplete="off" spellcheck="false" placeholder="Uses the macOS system proxy" data-win-placeholder="Uses the Windows system proxy" />
+                <p class="help" data-win-text="WebView2 uses the Windows system proxy in this build; the value is stored for future native support.">WKWebView uses the system proxy in this build; the value is stored for future native support.</p>
               </div>
               <button type="button" id="service-clear-data" class="btn ghost danger">Clear cookies and site data…</button>
             </div>
@@ -327,15 +329,15 @@
             <div class="ua-options" id="ua-options">
               <label class="ua-option">
                 <input type="radio" name="uaPreset" value="default" checked />
-                <span><strong>Default WebKit</strong><small>The stock WKWebView agent</small></span>
+                <span><strong data-win-text="Default WebView2">Default WebKit</strong><small data-win-text="The stock Edge WebView2 agent">The stock WKWebView agent</small></span>
               </label>
               <label class="ua-option">
                 <input type="radio" name="uaPreset" value="safari" />
-                <span><strong>Safari macOS</strong><small>Required for Google sign-in</small></span>
+                <span><strong data-win-text="Chrome (Google sign-in)">Safari macOS</strong><small data-win-text="Recommended for Google accounts">Required for Google sign-in</small></span>
               </label>
               <label class="ua-option">
                 <input type="radio" name="uaPreset" value="chrome" />
-                <span><strong>Chrome macOS</strong><small>Best for WhatsApp &amp; Messages</small></span>
+                <span><strong data-win-text="Chrome (Windows)">Chrome macOS</strong><small>Best for WhatsApp &amp; Messages</small></span>
               </label>
               <label class="ua-option">
                 <input type="radio" name="uaPreset" value="custom" />
@@ -344,11 +346,13 @@
             </div>
             <div id="custom-ua-wrap" class="custom-ua hidden">
               <label for="custom-ua">Custom User-Agent</label>
-              <textarea id="custom-ua" rows="3" spellcheck="false" placeholder="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15"></textarea>
+              <textarea id="custom-ua" rows="3" spellcheck="false" placeholder="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15" data-win-placeholder="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"></textarea>
             </div>
             <p class="help">
-              Messages and WhatsApp can reject WebKit's default agent. Chrome macOS is the safest
-              choice. Some sites still block embedded browsers at sign-in.
+              <span class="mac-only">Messages and WhatsApp can reject WebKit's default agent. Chrome macOS is the safest
+              choice. Some sites still block embedded browsers at sign-in.</span>
+              <span class="win-only">Messages and WhatsApp can prefer the Chrome (Windows) agent. Some sites still
+              block embedded browsers at sign-in.</span>
             </p>
           </div>
 
@@ -419,7 +423,7 @@
         <div class="dialog-head">
           <div>
             <h2 id="confirm-title">Remove service?</h2>
-            <p class="dialog-subtitle" id="confirm-subtitle">Its WebKit profile stays on disk until you delete it manually.</p>
+            <p class="dialog-subtitle" id="confirm-subtitle" data-win-text="Its WebView2 profile stays on disk until you delete it manually.">Its WebKit profile stays on disk until you delete it manually.</p>
           </div>
           <button type="button" class="icon-btn dialog-close" data-close="confirm-dialog" aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -583,7 +587,7 @@
           <div class="setting-row">
             <div>
               <strong>Launch at login</strong>
-              <p>Open Kestrel automatically when you sign in to this Mac.</p>
+              <p data-win-text="Open Kestrel automatically when you sign in to Windows.">Open Kestrel automatically when you sign in to this Mac.</p>
             </div>
             <input type="checkbox" id="setting-launch-login" class="switch" />
           </div>
@@ -620,7 +624,7 @@
           <div class="setting-row">
             <div>
               <strong>Expand webview into title bar</strong>
-              <p>When a service hides its navigation bar, let the page fill the title-bar area under the traffic lights. Services that show the navigation bar keep the normal top bar. The macOS menu bar is unchanged; use full screen to hide it.</p>
+              <p data-win-text="When a service hides its navigation bar, let the page fill the extra top space. Services that show the navigation bar keep the normal top bar. The Windows title bar stays visible; use full screen to hide it.">When a service hides its navigation bar, let the page fill the title-bar area under the traffic lights. Services that show the navigation bar keep the normal top bar. The macOS menu bar is unchanged; use full screen to hide it.</p>
             </div>
             <input type="checkbox" id="setting-full-bleed" class="switch" />
           </div>
@@ -636,7 +640,7 @@
           </div>
           <div class="setting-row">
             <div>
-              <strong>macOS memory guard</strong>
+              <strong data-win-text="Windows memory guard">macOS memory guard</strong>
               <p>Hibernate idle LRU views under memory pressure, escalating at 12%, 7%, and 4% available.</p>
             </div>
             <input type="checkbox" id="setting-memory-guard" class="switch" />
@@ -677,8 +681,8 @@
           </div>
           <div class="setting-row">
             <div>
-              <strong>Show unread count on Dock</strong>
-              <p>Aggregate non-muted service badges onto the Kestrel app icon.</p>
+              <strong data-win-text="Show unread count on taskbar">Show unread count on Dock</strong>
+              <p data-win-text="Aggregate non-muted service badges onto the Kestrel taskbar button.">Aggregate non-muted service badges onto the Kestrel app icon.</p>
             </div>
             <input type="checkbox" id="setting-dock-badge" class="switch" />
           </div>
@@ -785,8 +789,8 @@
             <input id="icon-url" type="text" placeholder="https://example.com/icon.png" spellcheck="false" />
           </div>
           <div id="icon-file-wrap" class="field hidden">
-            <input id="icon-file" type="file" accept=".png,.svg,.icns,image/png,image/svg+xml" hidden />
-            <button type="button" class="btn ghost" id="icon-file-button">Choose PNG, SVG, or ICNS…</button>
+            <input id="icon-file" type="file" accept=".png,.svg,.icns,.ico,image/png,image/svg+xml,image/x-icon" hidden />
+            <button type="button" class="btn ghost" id="icon-file-button" data-win-text="Choose PNG, SVG, or ICO…">Choose PNG, SVG, or ICNS…</button>
             <p id="icon-file-name" class="help"></p>
           </div>
           <p class="help">
@@ -923,8 +927,10 @@
 
           <p class="help">
             LRU order is oldest loaded first. Pinned and media-playing views are protected.
-            Live services keep WebKit running while hidden; Periodic services wake one at a
-            time for a short poll window; Manual services stay asleep until opened.
+            <span class="mac-only">Live services keep WebKit running while hidden; Periodic services wake one at a
+            time for a short poll window; Manual services stay asleep until opened.</span>
+            <span class="win-only">Live services keep WebView2 running while hidden; Periodic services wake one at a
+            time for a short poll window; Manual services stay asleep until opened.</span>
           </p>
         </div>
         <div class="dialog-foot">

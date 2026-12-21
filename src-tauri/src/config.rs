@@ -41,6 +41,12 @@ pub const UA_SAFARI: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) App
 /// for WhatsApp Web and Google Messages.
 pub const UA_CHROME: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 
+/// A current desktop Chrome agent on Windows. WebView2's stock agent includes
+/// `Edg/...`, which some sites treat as an embedded browser; the Chrome preset
+/// keeps Chromium's engine while presenting a plain desktop Chrome identity.
+#[cfg(target_os = "windows")]
+pub const UA_CHROME_WINDOWS: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+
 const MAX_NAME_CHARS: usize = 64;
 const MAX_UA_CHARS: usize = 1024;
 const MAX_URL_CHARS: usize = 2048;
@@ -188,7 +194,11 @@ impl Service {
     pub fn resolved_user_agent(&self) -> Option<String> {
         match self.ua_preset {
             UaPreset::Default => None,
+            #[cfg(target_os = "windows")]
+            UaPreset::Safari | UaPreset::Chrome => Some(UA_CHROME_WINDOWS.to_string()),
+            #[cfg(not(target_os = "windows"))]
             UaPreset::Safari => Some(UA_SAFARI.to_string()),
+            #[cfg(not(target_os = "windows"))]
             UaPreset::Chrome => Some(UA_CHROME.to_string()),
             UaPreset::Custom => {
                 let agent = sanitize_user_agent(&self.custom_user_agent);

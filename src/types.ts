@@ -83,6 +83,7 @@ export interface Snapshot {
   unread: Record<string, Unread>;
   icons: Record<string, string>;
   error: string | null;
+  platform: string;
 }
 
 export interface UnreadPayload {

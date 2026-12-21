@@ -106,17 +106,22 @@ impl IconManager {
             .unwrap_or("")
             .to_lowercase();
 
-        let allowed = matches!(ext.as_str(), "png" | "svg" | "icns");
+        let allowed = matches!(ext.as_str(), "png" | "svg" | "icns" | "ico");
         if !allowed {
-            return Err("Choose a PNG, SVG, or ICNS file.".into());
+            #[cfg(target_os = "windows")]
+            return Err("Choose a PNG, SVG, or ICO file.".into());
+            #[cfg(not(target_os = "windows"))]
+            return Err("Choose a PNG, SVG, ICNS, or ICO file.".into());
         }
 
         let format = detect_format(bytes, "")
             .ok_or_else(|| "That file does not look like a supported image.".to_string())?;
 
         match (ext.as_str(), format) {
-            ("png", ImageFormat::Png) | ("svg", ImageFormat::Svg) | ("icns", ImageFormat::Icns) => {
-            }
+            ("png", ImageFormat::Png)
+            | ("svg", ImageFormat::Svg)
+            | ("icns", ImageFormat::Icns)
+            | ("ico", ImageFormat::Ico) => {}
             _ => return Err("The file contents do not match its extension.".into()),
         }
 

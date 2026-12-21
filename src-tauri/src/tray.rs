@@ -8,8 +8,13 @@ const TRAY_ID: &str = "kestrel-tray";
 /// Installs the menu-bar item. The icon is a template image so macOS tints it
 /// for light and dark menu bars, and its title carries the unread count.
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    // The menu bar uses the white-bird cutout, not the full app tile.
-    let icon = match tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png")) {
+    // macOS uses the white template cutout for the menu bar; Windows uses
+    // the colored app tile so the notification-area icon stays legible.
+    #[cfg(target_os = "macos")]
+    let icon_bytes: &[u8] = include_bytes!("../icons/tray.png");
+    #[cfg(not(target_os = "macos"))]
+    let icon_bytes: &[u8] = include_bytes!("../icons/32x32.png");
+    let icon = match tauri::image::Image::from_bytes(icon_bytes) {
         Ok(image) => Some(image),
         Err(error) => {
             eprintln!("kestrel: tray icon failed to load: {error}");
@@ -22,7 +27,14 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| on_menu_event(app, event.id().as_ref()));
 
     if let Some(icon) = icon {
-        builder = builder.icon_templated(icon);
+        #[cfg(target_os = "macos")]
+        {
+            builder = builder.icon_templated(icon);
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            builder = builder.icon(icon);
+        }
     }
 
     let tray = builder.menu(&build_menu(app)?).build(app)?;

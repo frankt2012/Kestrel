@@ -456,6 +456,12 @@ impl Bounds {
     }
 }
 
+/// Must match `app.windows[0].additionalBrowserArgs` in
+/// `tauri.windows.conf.json`. WebView2 refuses to create a second environment
+/// for the same user-data directory when browser arguments differ.
+#[cfg(target_os = "windows")]
+pub(crate) const WINDOWS_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
+
 /// Owns one WKWebView per service, created lazily on first activation and
 /// kept alive (hidden) afterwards so chats keep their state.
 #[derive(Default)]
@@ -1242,6 +1248,10 @@ impl WebviewManager {
                 _ => PermissionResponse::Default,
             });
 
+        #[cfg(target_os = "windows")]
+        {
+            builder = builder.additional_browser_args(WINDOWS_BROWSER_ARGS);
+        }
         if service.custom_css_enabled && !service.custom_css.is_empty() {
             builder = builder.initialization_script(custom_css_script(&service.custom_css));
         }
@@ -1315,6 +1325,7 @@ impl WebviewManager {
             .title("Sign in");
             #[cfg(target_os = "windows")]
             {
+                builder = builder.additional_browser_args(WINDOWS_BROWSER_ARGS);
                 if let Some(profile) = popup_profile {
                     builder = builder.profile_identifier(profile);
                 }
@@ -1447,7 +1458,7 @@ impl WebviewManager {
         #[cfg(target_os = "windows")]
         {
             crate::shortcuts::attach(&webview);
-            install_process_failed_hook(app, &webview, &service.id);
+            install_process_failed_hook(app, &webview, Some(&service.id));
         }
 
         self.apply_bounds(&webview);
@@ -1461,7 +1472,11 @@ impl WebviewManager {
 /// core webview and route renderer/browser exits into the same crash recovery
 /// state used by the macOS WKWebView path.
 #[cfg(target_os = "windows")]
-fn install_process_failed_hook(app: &AppHandle, webview: &Webview, service_id: &str) {
+pub(crate) fn install_process_failed_hook(
+    app: &AppHandle,
+    webview: &Webview,
+    service_id: Option<&str>,
+) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED,
@@ -1472,7 +1487,7 @@ fn install_process_failed_hook(app: &AppHandle, webview: &Webview, service_id: &
     use webview2_com::ProcessFailedEventHandler;
 
     let app = app.clone();
-    let service_id = service_id.to_string();
+    let service_id = service_id.map(str::to_string);
     let _ = webview.with_webview(move |platform| {
         let controller = platform.controller();
         let result: windows::core::Result<()> = (|| {
@@ -1497,8 +1512,15 @@ fn install_process_failed_hook(app: &AppHandle, webview: &Webview, service_id: &
                     let app = app.clone();
                     let service_id = service_id.clone();
                     // Never close/recreate the view from inside the WebView2 event callback.
-                    std::thread::spawn(move || {
-                        crate::commands::handle_service_crash(&app, &service_id);
+                    std::thread::spawn(move || match service_id {
+                        Some(service_id) => {
+                            crate::commands::handle_service_crash(&app, &service_id);
+                        }
+                        None => {
+                            if let Some(webview) = app.get_webview(crate::MAIN_WEBVIEW) {
+                                let _ = webview.reload();
+                            }
+                        }
                     });
                 }
                 Ok(())

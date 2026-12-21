@@ -151,6 +151,20 @@ pub fn update_dock_badge(app: &AppHandle) {
         store.config().settings.show_dock_badge
     };
 
+    #[cfg(target_os = "windows")]
+    if let Some(window) = app.get_window(MAIN_WINDOW) {
+        let _ = if !show_badge {
+            window.set_overlay_icon(None)
+        } else if total > 0 {
+            window.set_overlay_icon(Some(count_overlay_icon(total)))
+        } else if any_dot {
+            window.set_overlay_icon(Some(dot_overlay_icon()))
+        } else {
+            window.set_overlay_icon(None)
+        };
+    }
+
+    #[cfg(not(target_os = "windows"))]
     if let Some(window) = app.get_window(MAIN_WINDOW) {
         if !show_badge {
             let _ = window.set_badge_count(None);
@@ -170,14 +184,115 @@ pub fn update_dock_badge(app: &AppHandle) {
     crate::tray::refresh(app);
 }
 
+#[cfg(target_os = "windows")]
+fn count_overlay_icon(total: u32) -> tauri::image::Image<'static> {
+    let label = if total > 99 {
+        "99+".to_string()
+    } else {
+        total.to_string()
+    };
+    let width = 32usize;
+    let mut pixels = vec![0u8; width * width * 4];
+    for y in 0..width {
+        for x in 0..width {
+            let dx = x as f32 - 15.5;
+            let dy = y as f32 - 15.5;
+            if dx * dx + dy * dy <= 15.5 * 15.5 {
+                let index = (y * width + x) * 4;
+                pixels[index] = 229;
+                pixels[index + 1] = 72;
+                pixels[index + 2] = 77;
+                pixels[index + 3] = 255;
+            }
+        }
+    }
+
+    let glyphs: Vec<&str> = label.chars().filter_map(glyph).collect();
+    let glyph_width = 3usize;
+    let char_scale = if glyphs.len() <= 2 { 3usize } else { 2usize };
+    let spacing = 1usize;
+    let cell = glyph_width * char_scale;
+    let text_width = glyphs.len() * cell + glyphs.len().saturating_sub(1) * spacing * char_scale;
+    let text_height = 5 * char_scale;
+    let start_x = (width - text_width) / 2;
+    let start_y = (width - text_height) / 2;
+    for (index, glyph) in glyphs.iter().enumerate() {
+        let glyph_x = start_x + index * (cell + spacing * char_scale);
+        for (row, line) in glyph.lines().enumerate() {
+            for (col, ch) in line.chars().enumerate() {
+                if ch != '#' {
+                    continue;
+                }
+                for dy in 0..char_scale {
+                    for dx in 0..char_scale {
+                        let x = glyph_x + col * char_scale + dx;
+                        let y = start_y + row * char_scale + dy;
+                        let pixel = (y * width + x) * 4;
+                        pixels[pixel] = 255;
+                        pixels[pixel + 1] = 255;
+                        pixels[pixel + 2] = 255;
+                        pixels[pixel + 3] = 255;
+                    }
+                }
+            }
+        }
+    }
+    tauri::image::Image::new_owned(pixels, width as u32, width as u32)
+}
+
+#[cfg(target_os = "windows")]
+fn dot_overlay_icon() -> tauri::image::Image<'static> {
+    let width = 32usize;
+    let mut pixels = vec![0u8; width * width * 4];
+    for y in 0..width {
+        for x in 0..width {
+            let dx = x as f32 - 15.5;
+            let dy = y as f32 - 15.5;
+            let radius = dx * dx + dy * dy;
+            let index = (y * width + x) * 4;
+            if radius <= 15.5 * 15.5 {
+                pixels[index] = 229;
+                pixels[index + 1] = 72;
+                pixels[index + 2] = 77;
+                pixels[index + 3] = 255;
+            }
+            if radius <= 5.0 * 5.0 {
+                pixels[index] = 255;
+                pixels[index + 1] = 255;
+                pixels[index + 2] = 255;
+                pixels[index + 3] = 255;
+            }
+        }
+    }
+    tauri::image::Image::new_owned(pixels, width as u32, width as u32)
+}
+
+#[cfg(target_os = "windows")]
+fn glyph(ch: char) -> Option<&'static str> {
+    Some(match ch {
+        '0' => "###\n# #\n# #\n# #\n###",
+        '1' => " # \n## \n # \n # \n###",
+        '2' => "###\n  #\n###\n#  \n###",
+        '3' => "###\n  #\n###\n  #\n###",
+        '4' => "# #\n# #\n###\n  #\n  #",
+        '5' => "###\n#  \n###\n  #\n###",
+        '6' => "###\n#  \n###\n# #\n###",
+        '7' => "###\n  #\n # \n # \n # ",
+        '8' => "###\n# #\n###\n# #\n###",
+        '9' => "###\n# #\n###\n  #\n###",
+        '+' => "   \n # \n###\n # \n   ",
+        _ => return None,
+    })
+}
+
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+fn set_dot_badge(window: &tauri::Window) {
+    let _ = window.set_badge_count(Some(1));
+}
+
 #[cfg(target_os = "macos")]
 fn set_dot_badge(window: &tauri::Window) {
     let _ = window.set_badge_label(Some("•".to_string()));
-}
-
-#[cfg(not(target_os = "macos"))]
-fn set_dot_badge(window: &tauri::Window) {
-    let _ = window.set_badge_count(Some(1));
 }
 
 #[cfg(target_os = "macos")]
@@ -185,5 +300,5 @@ fn clear_badge_label(window: &tauri::Window) {
     let _ = window.set_badge_label(None);
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn clear_badge_label(_window: &tauri::Window) {}

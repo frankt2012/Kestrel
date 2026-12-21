@@ -9,6 +9,8 @@
 
 use crate::{commands, menu, MAIN_WEBVIEW};
 use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::AcceleratorKeyPressedEventHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -18,8 +20,8 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_B, VK_CONTROL, VK_D, VK_H, VK_K, VK_LCONTROL, VK_LMENU,
-    VK_LSHIFT, VK_LWIN, VK_MENU, VK_N, VK_OEM_4, VK_OEM_6, VK_R, VK_RCONTROL, VK_RMENU, VK_RSHIFT,
-    VK_RWIN, VK_SHIFT,
+    VK_LSHIFT, VK_LWIN, VK_MENU, VK_N, VK_OEM_4, VK_OEM_6, VK_Q, VK_R, VK_RCONTROL, VK_RMENU,
+    VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_W,
 };
 
 const MOD_CTRL: u8 = 1;
@@ -32,23 +34,12 @@ const MOD_WIN: u8 = 8;
 /// update the system async key state, so track modifier down/up events
 /// ourselves and OR them with `GetAsyncKeyState` for real hardware input.
 static SYNC_MODIFIERS: AtomicU8 = AtomicU8::new(0);
-
-fn debug_log(line: &str) {
-    use std::io::Write;
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open("C:\\Users\\Public\\KestrelTest\\shortcuts.log")
-    {
-        let _ = writeln!(file, "{line}");
-    }
-}
+static LAST_MODIFIER_SYNC: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
 
 /// Attach the shortcut listener to one Tauri webview (main shell or service).
 pub fn attach(webview: &Webview) {
     let app = webview.app_handle().clone();
     let _ = webview.with_webview(move |platform| {
-        debug_log("attach callback");
         let controller = platform.controller();
         let app = app.clone();
         let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
@@ -68,7 +59,6 @@ pub fn attach(webview: &Webview) {
                 COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP | COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_UP
             ) {
                 update_modifiers(virtual_key, false);
-                debug_log(&format!("up vk={virtual_key}"));
                 return Ok(());
             }
             if !matches!(
@@ -78,33 +68,16 @@ pub fn attach(webview: &Webview) {
                 return Ok(());
             }
             if update_modifiers(virtual_key, true) {
-                debug_log(&format!(
-                    "mod down vk={virtual_key} mods={}",
-                    SYNC_MODIFIERS.load(Ordering::SeqCst)
-                ));
                 return Ok(());
             }
-            debug_log(&format!(
-                "vk={} ctrl={} shift={} alt={} win={} sync={}",
-                virtual_key,
-                ctrl_down(),
-                shift_down(),
-                alt_down(),
-                win_down(),
-                SYNC_MODIFIERS.load(Ordering::SeqCst)
-            ));
             if handle_key(&app, virtual_key) {
                 let _ = unsafe { args.SetHandled(true) };
             }
             Ok(())
         }));
         let mut token = 0i64;
-        match unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) } {
-            Ok(()) => debug_log("accelerator handler added"),
-            Err(error) => {
-                debug_log(&format!("accelerator handler failed: {error}"));
-                eprintln!("kestrel: could not install WebView2 shortcut handler: {error}");
-            }
+        if let Err(error) = unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) } {
+            eprintln!("kestrel: could not install WebView2 shortcut handler: {error}");
         }
     });
 }
@@ -126,23 +99,56 @@ fn update_modifiers(vk: u32, down: bool) -> bool {
     } else {
         SYNC_MODIFIERS.fetch_and(!flag, Ordering::SeqCst);
     }
+    let lock = LAST_MODIFIER_SYNC.get_or_init(|| Mutex::new(None));
+    if let Ok(mut last) = lock.lock() {
+        *last = Some(Instant::now());
+    }
     true
 }
 
+/// Tracked modifiers are only a fallback for synthetic input. If focus is lost
+/// while Ctrl is held, the matching key-up may never arrive, so expire the
+/// fallback once no physical modifier is down and the chord is not in flight.
+fn tracked_modifiers() -> u8 {
+    let bits = SYNC_MODIFIERS.load(Ordering::SeqCst);
+    if bits == 0 {
+        return 0;
+    }
+    if key_down(VK_CONTROL)
+        || key_down(VK_SHIFT)
+        || key_down(VK_MENU)
+        || key_down(VK_LWIN)
+        || key_down(VK_RWIN)
+    {
+        return bits;
+    }
+    let stale = LAST_MODIFIER_SYNC
+        .get()
+        .and_then(|lock| lock.lock().ok())
+        .and_then(|last| *last)
+        .is_none_or(|last| last.elapsed() > Duration::from_millis(750));
+    if stale {
+        SYNC_MODIFIERS.store(0, Ordering::SeqCst);
+        0
+    } else {
+        bits
+    }
+}
+
 fn ctrl_down() -> bool {
-    key_down(VK_CONTROL) || (SYNC_MODIFIERS.load(Ordering::SeqCst) & MOD_CTRL) != 0
+    key_down(VK_CONTROL) || (tracked_modifiers() & MOD_CTRL) != 0
 }
 
 fn shift_down() -> bool {
-    key_down(VK_SHIFT) || (SYNC_MODIFIERS.load(Ordering::SeqCst) & MOD_SHIFT) != 0
+    key_down(VK_SHIFT) || (tracked_modifiers() & MOD_SHIFT) != 0
 }
 
 fn alt_down() -> bool {
-    key_down(VK_MENU) || (SYNC_MODIFIERS.load(Ordering::SeqCst) & MOD_ALT) != 0
+    key_down(VK_MENU) || (tracked_modifiers() & MOD_ALT) != 0
 }
 
 fn win_down() -> bool {
-    key_down(VK_LWIN) || key_down(VK_RWIN) || (SYNC_MODIFIERS.load(Ordering::SeqCst) & MOD_WIN) != 0
+    key_down(VK_LWIN) || key_down(VK_RWIN) || (tracked_modifiers() & MOD_WIN) != 0
 }
 
 fn handle_key(app: &AppHandle, vk: u32) -> bool {
@@ -187,6 +193,16 @@ fn handle_key(app: &AppHandle, vk: u32) -> bool {
         }
         VK_D if shift => {
             commands::toggle_global_dnd(app);
+            true
+        }
+        VK_W if !shift => {
+            if let Some(window) = app.get_window(crate::MAIN_WINDOW) {
+                let _ = window.close();
+            }
+            true
+        }
+        VK_Q if !shift => {
+            app.exit(0);
             true
         }
         _ => false,

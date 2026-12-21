@@ -61,6 +61,81 @@ const hostOf = (url: string): string => {
 const initialOf = (name: string): string =>
   Array.from(name.trim())[0]?.toUpperCase() ?? "?";
 
+/* -------------------------------------------------------------------------- */
+/* Platform                                                                   */
+/* -------------------------------------------------------------------------- */
+
+let currentPlatform = "macos";
+let isWindows = false;
+let platformPrepared = false;
+
+const modPrefix = (): string => (isWindows ? "Ctrl+" : "⌘");
+const altName = (): string => (isWindows ? "Alt" : "Option");
+const revealLabel = (): string => (isWindows ? "Show in Explorer" : "Show in Finder");
+const webviewBrand = (): string => (isWindows ? "WebView2" : "WebKit");
+
+const replaceShortcutTokens = (value: string): string =>
+  value
+    .replace(/⌘/g, "Ctrl+")
+    .replace(/⇧/g, "Shift+")
+    .replace(/Option\+/g, "Alt+");
+
+function walkShortcutTokens(root: Node): void {
+  if (root.nodeType === Node.TEXT_NODE) {
+    const text = root.nodeValue ?? "";
+    const next = replaceShortcutTokens(text);
+    if (next !== text) root.nodeValue = next;
+    return;
+  }
+  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  const element = root as Element;
+  if (element.tagName === "SCRIPT" || element.tagName === "STYLE" || element.tagName === "TEXTAREA") {
+    return;
+  }
+  for (const attr of ["title", "aria-label", "placeholder"]) {
+    const value = element.getAttribute(attr);
+    if (!value) continue;
+    const next = replaceShortcutTokens(value);
+    if (next !== value) element.setAttribute(attr, next);
+  }
+  for (const child of Array.from(element.childNodes)) walkShortcutTokens(child);
+}
+
+function applyWindowsCopy(): void {
+  walkShortcutTokens(document.body);
+  for (const element of Array.from(document.querySelectorAll<HTMLElement>("[data-win-text]"))) {
+    const text = element.dataset.winText;
+    if (text !== undefined) element.textContent = text;
+  }
+  for (const element of Array.from(
+    document.querySelectorAll<HTMLElement>("[data-win-placeholder]"),
+  )) {
+    const placeholder = element.dataset.winPlaceholder;
+    if (placeholder !== undefined) element.setAttribute("placeholder", placeholder);
+  }
+  const googleButton = document.getElementById("google-use-safari");
+  if (googleButton) googleButton.textContent = "Use Chrome (Windows)";
+  const noticeFixButton = document.getElementById("notice-fix");
+  if (noticeFixButton) noticeFixButton.textContent = "Switch to Chrome (Windows)";
+  const bluePreset = ACCENT_PRESETS.find((preset) => preset.id === "blue");
+  if (bluePreset) bluePreset.name = "Blue";
+  document.documentElement.classList.add("platform-windows");
+  document.documentElement.classList.remove("platform-macos");
+}
+
+function applyPlatform(platform: string): void {
+  if (platformPrepared && platform === currentPlatform) return;
+  currentPlatform = platform;
+  isWindows = platform === "windows";
+  platformPrepared = true;
+  if (isWindows) {
+    applyWindowsCopy();
+  } else {
+    document.documentElement.classList.remove("platform-windows");
+    document.documentElement.classList.toggle("platform-macos", platform === "macos");
+  }
+}
+
 const hueOf = (seed: string): number => {
   let hash = 0;
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -172,6 +247,7 @@ let state: Snapshot = {
   unread: {},
   icons: {},
   error: null,
+  platform: "macos",
 };
 
 let editingId: string | null = null;
@@ -561,7 +637,7 @@ function renderSidebar(): void {
         ? "Stopped unexpectedly — click to reload · drag to reorder · right-click for more"
         : sleeping
           ? "Sleeping — click to wake · drag to reorder · right-click for more"
-          : "Drag to reorder · Option+↑/↓ · right-click for more";
+          : `Drag to reorder · ${altName()}+↑/↓ · right-click for more`;
 
       return `
         <div
@@ -585,7 +661,7 @@ function renderSidebar(): void {
             <span class="service-host">${hostMarkup}</span>
           </span>
           <span class="service-tail">
-            <span class="idx">${index < 9 ? `⌘${index + 1}` : ""}</span>
+            <span class="idx">${index < 9 ? `${modPrefix()}${index + 1}` : ""}</span>
             <span class="row-actions">
               ${sleepAction}
               <button class="mini-btn" type="button" data-action="edit" data-id="${esc(service.id)}" title="Edit ${esc(service.name)}" aria-label="Edit ${esc(service.name)}">${ICONS.edit}</button>
@@ -625,14 +701,14 @@ function renderContentState(): void {
   if (crashed && active) {
     crashTitle.textContent = `${active.name} needs a reload`;
     crashText.textContent =
-      "This service's WebKit process stopped unexpectedly. Your sign-in, cookies, and profile are kept — reload to continue.";
+      `This service's ${webviewBrand()} process stopped unexpectedly. Your sign-in, cookies, and profile are kept — reload to continue.`;
   }
   reloadCrashed.disabled = !crashed;
 
   if (sleeping && active) {
     sleepingTitle.textContent = `${active.name} is sleeping`;
     sleepingText.textContent =
-      "Kestrel unloaded this WebKit view to free memory. Wake it to reload the service — its cookies and profile are kept.";
+      `Kestrel unloaded this ${webviewBrand()} view to free memory. Wake it to reload the service — its cookies and profile are kept.`;
     wakeActive.disabled = false;
   } else {
     wakeActive.disabled = true;
@@ -779,6 +855,7 @@ async function installUpdate(): Promise<void> {
 }
 
 function applySnapshot(snapshot: Snapshot): void {
+  applyPlatform(snapshot.platform || "macos");
   state = { ...snapshot, error: null };
   if (isCrashed(state.activeServiceId) || isSleeping(state.activeServiceId)) {
     markLoading(null);
@@ -922,7 +999,7 @@ function updateGoogleHelp(): void {
   // Safari as soon as we recognize a Google account host. Explicit Chrome or
   // Custom choices are left alone (the warning and one-click fix handle them).
   if (google && selectedPreset() === "default") {
-    setPreset("safari");
+    setPreset(isWindows ? "chrome" : "safari");
   }
 }
 
@@ -931,9 +1008,16 @@ function maybeGoogleAccountNotice(id: string, url: string): void {
 
   const service = state.services.find((item) => item.id === id);
   if (!service) return;
-  // Safari (or a custom agent the user deliberately chose) is not the
-  // Chrome/Default combination Google rejects.
-  if (service.uaPreset === "safari" || service.uaPreset === "custom") return;
+  // The recommended preset (or a custom agent the user deliberately chose)
+  // is not the combination Google rejects.
+  const recommended = isWindows ? "chrome" : "safari";
+  if (
+    service.uaPreset === "custom" ||
+    service.uaPreset === recommended ||
+    (isWindows && service.uaPreset === "safari")
+  ) {
+    return;
+  }
 
   let host = "";
   try {
@@ -946,8 +1030,10 @@ function maybeGoogleAccountNotice(id: string, url: string): void {
   googleNoticeShown.add(id);
   pendingGoogleFixId = id;
   showNotice(
-    "Use Safari for Google sign-in",
-    "Google rejects the Chrome and Default WKWebView User-Agents for account sign-in — that's the “browser or app may not be secure” page. Safari is accepted by Google's browser check. Switch this service to the Safari macOS preset; its cookies and profile are kept.",
+    isWindows ? "Use Chrome for Google sign-in" : "Use Safari for Google sign-in",
+    isWindows
+      ? "Google can reject embedded browser sign-in. Switch this service to the Chrome (Windows) preset, which removes the Edge WebView2 token; its cookies and profile are kept."
+      : "Google rejects the Chrome and Default WKWebView User-Agents for account sign-in — that's the “browser or app may not be secure” page. Safari is accepted by Google's browser check. Switch this service to the Safari macOS preset; its cookies and profile are kept.",
     true,
     true,
   );
@@ -966,7 +1052,7 @@ async function switchActiveServiceToSafari(): Promise<void> {
       workspaceId: service.workspaceId,
       name: service.name,
       url: service.url,
-      uaPreset: "safari",
+      uaPreset: isWindows ? "chrome" : "safari",
       customUserAgent: "",
       hibernateEnabled: service.hibernateEnabled,
       keepLoaded: service.keepLoaded,
@@ -993,7 +1079,7 @@ async function switchActiveServiceToSafari(): Promise<void> {
     showError(errorMessage(error));
   } finally {
     noticeFix.disabled = false;
-    noticeFix.textContent = "Switch to Safari macOS";
+    noticeFix.textContent = isWindows ? "Switch to Chrome (Windows)" : "Switch to Safari macOS";
   }
 }
 
@@ -1042,7 +1128,7 @@ function selectedNotificationPolicy(): NotificationPolicy {
 
 function updatePolicyHelp(): void {
   const policy = selectedNotificationPolicy();
-  const notes = [POLICY_HELP[policy]];
+  const notes = [POLICY_HELP[policy].replace(/WebKit/g, webviewBrand())];
   if (serviceKeepLoaded.checked) {
     notes.push("Pinned: never auto-hibernates except under critical memory pressure.");
   }
@@ -1158,9 +1244,9 @@ function askDelete(id: string): void {
   pendingWorkspaceDeleteId = null;
   confirmTitle.textContent = "Remove service?";
   confirmSubtitle.textContent =
-    "Its WebKit profile stays on disk until you delete it manually.";
+    `Its ${webviewBrand()} profile stays on disk until you delete it manually.`;
   confirmRemove.textContent = "Remove";
-  confirmText.textContent = `Remove “${service.name}” from Kestrel? Its WebKit profile (cookies and local storage) stays on disk until you delete it manually.`;
+  confirmText.textContent = `Remove “${service.name}” from Kestrel? Its ${webviewBrand()} profile (cookies and local storage) stays on disk until you delete it manually.`;
   confirmDialog.showModal();
   syncOverlay();
 }
@@ -2141,7 +2227,7 @@ function renderWorkspaceUi(): void {
         <div class="workspace-card-head">
           <span class="workspace-grip" role="button" tabindex="0" data-workspace-grip data-id="${esc(
             workspace.id,
-          )}" title="Drag to reorder workspace · Option+↑/↓" aria-label="Drag to reorder ${esc(
+          )}" title="Drag to reorder workspace · ${altName()}+↑/↓" aria-label="Drag to reorder ${esc(
             workspace.name,
           )}">${ICONS.grip}</span>
           <button type="button" class="workspace-switch" data-workspace-action="switch" data-id="${esc(
@@ -2490,8 +2576,8 @@ function quickActions(): QuickAction[] {
   actions.push({
     key: "downloads",
     label: "Open Downloads",
-    hint: "Recent files and Show in Finder",
-    keywords: "downloads files finder transfers",
+    hint: `Recent files and ${revealLabel()}`,
+    keywords: `downloads files ${isWindows ? "explorer" : "finder"} transfers`,
     icon: QUICK_ICONS.downloads,
     status: "Action",
     run: () => openDownloadsDialog(),
@@ -2776,7 +2862,7 @@ function renderDownloads(): void {
         item.status === "completed"
           ? `<button type="button" class="download-action" data-download-reveal="${esc(
               item.id,
-            )}">Show in Finder</button>`
+            )}">${revealLabel()}</button>`
           : "";
       return `<div class="download-row ${item.status}">
         <span class="download-icon">${QUICK_ICONS.downloads}</span>
@@ -3294,7 +3380,7 @@ function wireEvents(): void {
   serviceUrl.addEventListener("input", updateGoogleHelp);
 
   googleUseSafari.addEventListener("click", () => {
-    setPreset("safari");
+    setPreset(isWindows ? "chrome" : "safari");
     updateGoogleHelp();
   });
 

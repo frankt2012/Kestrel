@@ -51,6 +51,16 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_notification::init());
 
+    #[cfg(target_os = "windows")]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_window(MAIN_WINDOW) {
+            let _ = window.show();
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+        tray::refresh(app);
+    }));
+
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.on_web_content_process_terminate(|webview| {
         if let Some(service_id) = webviews::service_id_from_label(webview.label()) {
@@ -99,6 +109,7 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             if let Some(webview) = app.get_webview(MAIN_WEBVIEW) {
                 shortcuts::attach(&webview);
+                webviews::install_process_failed_hook(app.handle(), &webview, None);
             }
 
             icons::spawn_startup_fetch(app.handle().clone());

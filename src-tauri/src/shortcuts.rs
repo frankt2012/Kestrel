@@ -8,7 +8,9 @@
 use crate::{commands, menu, MAIN_WEBVIEW};
 use std::sync::OnceLock;
 use tauri::{AppHandle, Emitter};
+use windows::Win32::Foundation::HINSTANCE;
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_B, VK_CONTROL, VK_D, VK_H, VK_K, VK_MENU, VK_N, VK_OEM_4,
     VK_OEM_6, VK_R, VK_SHIFT,
@@ -26,9 +28,17 @@ pub fn install(app: AppHandle) {
     std::thread::Builder::new()
         .name("kestrel-shortcuts".into())
         .spawn(|| unsafe {
-            let hook = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), None, 0) {
+            let module = GetModuleHandleW(None)
+                .map(|module| HINSTANCE(module.0))
+                .unwrap_or_default();
+            let hook = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), Some(module), 0)
+            {
                 Ok(hook) => hook,
                 Err(error) => {
+                    let _ = std::fs::write(
+                        std::env::temp_dir().join("kestrel-shortcuts.log"),
+                        format!("install failed: {error}\n"),
+                    );
                     eprintln!("kestrel: could not install Windows keyboard shortcut hook: {error}");
                     return;
                 }
@@ -82,6 +92,11 @@ fn handle_key(vk: u32) -> bool {
     let shift = key_down(VK_SHIFT);
 
     if (0x31..=0x39).contains(&vk) && !shift {
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(std::env::temp_dir().join("kestrel-shortcuts.log"))
+            .and_then(|mut f| std::io::Write::write_all(&mut f, format!("key {vk}\n").as_bytes()));
         menu::switch_to_index(app, (vk - 0x31) as usize);
         return true;
     }

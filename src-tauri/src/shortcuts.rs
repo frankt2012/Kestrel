@@ -1,116 +1,65 @@
-//! Global low-level keyboard shortcut handling for Windows.
+//! Keyboard shortcut handling for Windows.
 //!
 //! Muda menu accelerators are not translated by Tao's Windows message loop, and
-//! WebView2 child views otherwise consume keyboard shortcuts. The hook only
-//! handles keys while a Kestrel window is foreground and delegates the actual
-//! work to the same commands/menu paths as the macOS menu accelerators.
+//! WebView2 child views otherwise consume keyboard shortcuts. Instead of a
+//! global low-level keyboard hook (which also triggers Defender heuristics), we
+//! listen to WebView2's per-controller `AcceleratorKeyPressed` event on every
+//! service view and the main shell. Keys only fire while that WebView owns
+//! focus, and handled shortcuts are marked Handled so pages never see them.
 
 use crate::{commands, menu, MAIN_WEBVIEW};
-use std::sync::OnceLock;
-use tauri::{AppHandle, Emitter};
-use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, WPARAM};
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use tauri::{AppHandle, Emitter, Webview};
+use webview2_com::AcceleratorKeyPressedEventHandler;
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    COREWEBVIEW2_KEY_EVENT_KIND, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
+    COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, VIRTUAL_KEY, VK_B, VK_CONTROL, VK_D, VK_H, VK_K, VK_MENU, VK_N, VK_OEM_4,
     VK_OEM_6, VK_R, VK_SHIFT,
 };
-use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
-    SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL,
-    WM_KEYDOWN, WM_SYSKEYDOWN,
-};
 
-static APP: OnceLock<AppHandle> = OnceLock::new();
-
-fn debug_log(line: &str) {
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open("C:\\Users\\Public\\KestrelTest\\shortcuts.log")
-    {
-        use std::io::Write;
-        let _ = writeln!(file, "{line}");
-    }
-}
-
-pub fn install(app: AppHandle) {
-    let _ = APP.set(app);
-    std::thread::Builder::new()
-        .name("kestrel-shortcuts".into())
-        .spawn(|| unsafe {
-            debug_log("install thread started");
-            let module = GetModuleHandleW(None)
-                .map(|module| HINSTANCE(module.0))
-                .unwrap_or_default();
-            let hook = match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), Some(module), 0)
-            {
-                Ok(hook) => hook,
-                Err(error) => {
-                    debug_log(&format!("install failed: {error}"));
-                    eprintln!("kestrel: could not install Windows keyboard shortcut hook: {error}");
-                    return;
-                }
+/// Attach the shortcut listener to one Tauri webview (main shell or service).
+pub fn attach(webview: &Webview) {
+    let app = webview.app_handle().clone();
+    let _ = webview.with_webview(move |platform| {
+        let controller = platform.controller();
+        let app = app.clone();
+        let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
+            let Some(args) = args else {
+                return Ok(());
             };
-            debug_log("hook installed; entering loop");
-            let mut message = MSG::default();
-            loop {
-                let result = GetMessageW(&mut message, None, 0, 0);
-                debug_log(&format!(
-                    "getmessage={} err={:?}",
-                    result.0,
-                    windows::core::Error::from_thread()
-                ));
-                if !result.as_bool() {
-                    break;
-                }
-                let _ = TranslateMessage(&message);
-                let _ = DispatchMessageW(&message);
+            let mut kind = COREWEBVIEW2_KEY_EVENT_KIND::default();
+            if unsafe { args.KeyEventKind(&mut kind) }.is_err()
+                || !matches!(
+                    kind,
+                    COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                        | COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+                )
+            {
+                return Ok(());
             }
-            debug_log("loop exited");
-            let _ = UnhookWindowsHookEx(hook);
-        })
-        .ok();
-}
-
-unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
-        let keyboard = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        let is_kestrel = foreground_is_kestrel();
-        debug_log(&format!(
-            "key {} foreground={} ctrl={} alt={} shift={}",
-            keyboard.vkCode,
-            is_kestrel,
-            key_down(VK_CONTROL),
-            key_down(VK_MENU),
-            key_down(VK_SHIFT)
-        ));
-        if is_kestrel && handle_key(keyboard.vkCode) {
-            return LRESULT(1);
+            let mut virtual_key = 0u32;
+            if unsafe { args.VirtualKey(&mut virtual_key) }.is_err() {
+                return Ok(());
+            }
+            if handle_key(&app, virtual_key) {
+                let _ = unsafe { args.SetHandled(true) };
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        if let Err(error) = unsafe { controller.add_AcceleratorKeyPressed(&handler, &mut token) } {
+            eprintln!("kestrel: could not install WebView2 shortcut handler: {error}");
         }
-    }
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
-}
-
-fn foreground_is_kestrel() -> bool {
-    let hwnd = unsafe { GetForegroundWindow() };
-    if hwnd.0.is_null() {
-        return false;
-    }
-    let mut process_id = 0u32;
-    unsafe {
-        GetWindowThreadProcessId(hwnd, Some(&mut process_id as *mut u32));
-    }
-    process_id == std::process::id()
+    });
 }
 
 fn key_down(key: VIRTUAL_KEY) -> bool {
     (unsafe { GetAsyncKeyState(key.0 as i32) } as u16 & 0x8000) != 0
 }
 
-fn handle_key(vk: u32) -> bool {
-    let Some(app) = APP.get() else {
-        return false;
-    };
+fn handle_key(app: &AppHandle, vk: u32) -> bool {
     if !key_down(VK_CONTROL)
         || key_down(VK_MENU)
         || key_down(windows::Win32::UI::Input::KeyboardAndMouse::VK_LWIN)
@@ -120,7 +69,6 @@ fn handle_key(vk: u32) -> bool {
     let shift = key_down(VK_SHIFT);
 
     if (0x31..=0x39).contains(&vk) && !shift {
-        debug_log(&format!("dispatch switch index {}", vk - 0x31));
         menu::switch_to_index(app, (vk - 0x31) as usize);
         return true;
     }

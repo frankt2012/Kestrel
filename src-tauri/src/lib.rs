@@ -97,7 +97,9 @@ pub fn run() {
             downloads::install_context_menu_downloads(app.handle());
 
             #[cfg(target_os = "windows")]
-            shortcuts::install(app.handle().clone());
+            if let Some(webview) = app.get_webview(MAIN_WEBVIEW) {
+                shortcuts::attach(&webview);
+            }
 
             icons::spawn_startup_fetch(app.handle().clone());
             governor::spawn(app.handle().clone());

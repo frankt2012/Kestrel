@@ -1445,7 +1445,10 @@ impl WebviewManager {
         enable_navigation_gestures(&webview);
 
         #[cfg(target_os = "windows")]
-        install_process_failed_hook(app, &webview, &service.id);
+        {
+            crate::shortcuts::attach(&webview);
+            install_process_failed_hook(app, &webview, &service.id);
+        }
 
         self.apply_bounds(&webview);
         let _ = webview.set_zoom(service.zoom_level);

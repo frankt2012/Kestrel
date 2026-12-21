@@ -8,7 +8,7 @@
 //! focus, and handled shortcuts are marked Handled so pages never see them.
 
 use crate::{commands, menu, MAIN_WEBVIEW};
-use tauri::{AppHandle, Emitter, Webview};
+use tauri::{AppHandle, Emitter, Manager, Webview};
 use webview2_com::AcceleratorKeyPressedEventHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_KEY_EVENT_KIND, COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
@@ -21,7 +21,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 
 /// Attach the shortcut listener to one Tauri webview (main shell or service).
 pub fn attach(webview: &Webview) {
-    let app = webview.managed_app_handle().clone();
+    let app = webview.app_handle().clone();
     let _ = webview.with_webview(move |platform| {
         let controller = platform.controller();
         let app = app.clone();

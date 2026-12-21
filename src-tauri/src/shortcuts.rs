@@ -51,12 +51,22 @@ pub fn install(app: AppHandle) {
                     return;
                 }
             };
-            debug_log("hook installed");
+            debug_log("hook installed; entering loop");
             let mut message = MSG::default();
-            while GetMessageW(&mut message, None, 0, 0).as_bool() {
+            loop {
+                let result = GetMessageW(&mut message, None, 0, 0);
+                debug_log(&format!(
+                    "getmessage={} err={:?}",
+                    result.0,
+                    windows::core::Error::from_thread()
+                ));
+                if !result.as_bool() {
+                    break;
+                }
                 let _ = TranslateMessage(&message);
                 let _ = DispatchMessageW(&message);
             }
+            debug_log("loop exited");
             let _ = UnhookWindowsHookEx(hook);
         })
         .ok();
@@ -66,16 +76,14 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
     if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
         let keyboard = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         let is_kestrel = foreground_is_kestrel();
-        if matches!(keyboard.vkCode, 0x31..=0x39) {
-            debug_log(&format!(
-                "key {} foreground={} ctrl={} alt={} shift={}",
-                keyboard.vkCode,
-                is_kestrel,
-                key_down(VK_CONTROL),
-                key_down(VK_MENU),
-                key_down(VK_SHIFT)
-            ));
-        }
+        debug_log(&format!(
+            "key {} foreground={} ctrl={} alt={} shift={}",
+            keyboard.vkCode,
+            is_kestrel,
+            key_down(VK_CONTROL),
+            key_down(VK_MENU),
+            key_down(VK_SHIFT)
+        ));
         if is_kestrel && handle_key(keyboard.vkCode) {
             return LRESULT(1);
         }

@@ -3536,6 +3536,17 @@ function wireEvents(): void {
       toggleQuickSwitch();
       return;
     }
+    if (
+      isWindows &&
+      (event.metaKey || event.ctrlKey) &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.key.toLowerCase() === "n"
+    ) {
+      event.preventDefault();
+      openServiceDialog();
+      return;
+    }
     if (event.key === "Escape" && !serviceMenu.classList.contains("hidden")) {
       event.preventDefault();
       closeServiceMenu();

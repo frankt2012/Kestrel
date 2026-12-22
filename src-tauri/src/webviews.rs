@@ -269,6 +269,29 @@ pub fn unread_observer_script(service: &Service) -> String {
         .replace("@@SCRIPT@@", &script)
 }
 
+/// WebView2 consumes a few reserved browser shortcuts before
+/// `AcceleratorKeyPressed` fires (notably Ctrl+N). This bridge catches Ctrl+N in
+/// page content and asks the native side to open Add Service through the same
+/// scoped `webdeck.invalid` sentinel used for external links. Only that safe UI
+/// action is exposed; no Tauri IPC is available to remote pages.
+#[cfg(target_os = "windows")]
+pub fn windows_shortcut_bridge_script() -> &'static str {
+    r##"
+(function () {
+  if (window.__KESTREL_SHORTCUT_BRIDGE__) return;
+  window.__KESTREL_SHORTCUT_BRIDGE__ = true;
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented) return;
+    if (!event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+    if (String(event.key || '').toLowerCase() !== 'n') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.open('https://webdeck.invalid/action?name=add-service', '_blank');
+  }, true);
+})();
+"##
+}
+
 /// Per-service stylesheet injected at document start. Runs on every page load.
 pub fn custom_css_script(css: &str) -> String {
     let css = serde_json::to_string(css).unwrap_or_else(|_| "\"\"".to_string());
@@ -1237,6 +1260,10 @@ impl WebviewManager {
         // in the user's browser. User link clicks are handled by the
         // all-frame link observer, which navigates through the sentinel.
         let navigation_policy = move |target: &Url| -> bool {
+            if sentinel_action(target, "add-service") {
+                let _ = navigation_app.emit_to(MAIN_WEBVIEW, "add-service", ());
+                return false;
+            }
             if let Some(external) = sentinel_target(target) {
                 let _ = open_in_browser(&navigation_app, &external);
                 return false;
@@ -1270,7 +1297,9 @@ impl WebviewManager {
 
         #[cfg(target_os = "windows")]
         {
-            builder = builder.additional_browser_args(WINDOWS_BROWSER_ARGS);
+            builder = builder
+                .additional_browser_args(WINDOWS_BROWSER_ARGS)
+                .initialization_script_for_all_frames(windows_shortcut_bridge_script());
         }
         if service.custom_css_enabled && !service.custom_css.is_empty() {
             builder = builder.initialization_script(custom_css_script(&service.custom_css));
@@ -1297,6 +1326,10 @@ impl WebviewManager {
         #[cfg(target_os = "windows")]
         let popup_profile = service.profile_identifier();
         builder = builder.on_new_window(move |url, features| {
+            if sentinel_action(&url, "add-service") {
+                let _ = popup_app.emit_to(MAIN_WEBVIEW, "add-service", ());
+                return NewWindowResponse::Deny;
+            }
             if let Some(external) = sentinel_target(&url) {
                 let _ = open_in_browser(&popup_app, &external);
                 return NewWindowResponse::Deny;
@@ -1576,6 +1609,19 @@ fn enable_navigation_gestures(webview: &Webview) {
 #[allow(dead_code)]
 pub fn service_id_from_label(label: &str) -> Option<&str> {
     label.strip_prefix("svc-").filter(|id| !id.is_empty())
+}
+
+/// Scoped Kestrel UI actions routed through the same sentinel origin as
+/// external links. Keep this allow-list limited to safe shell actions.
+fn sentinel_action(url: &Url, action: &str) -> bool {
+    if url.scheme() != "https" || url.host_str() != Some("webdeck.invalid") {
+        return false;
+    }
+    if url.path() != "/action" {
+        return false;
+    }
+    url.query_pairs()
+        .any(|(key, value)| key == "name" && value == action)
 }
 
 /// Web pages open external links through this sentinel so the native

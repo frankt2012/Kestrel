@@ -36,22 +36,10 @@ const MOD_WIN: u8 = 8;
 static SYNC_MODIFIERS: AtomicU8 = AtomicU8::new(0);
 static LAST_MODIFIER_SYNC: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
 
-fn debug_log(line: &str) {
-    use std::io::Write;
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open("C:\\Users\\Public\\KestrelTest\\shortcuts.log")
-    {
-        let _ = writeln!(file, "{line}");
-    }
-}
-
 /// Attach the shortcut listener to one Tauri webview (main shell or service).
 pub fn attach(webview: &Webview) {
     let app = webview.app_handle().clone();
     let _ = webview.with_webview(move |platform| {
-        debug_log("attach called");
         let controller = platform.controller();
         let app = app.clone();
         let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
@@ -82,13 +70,6 @@ pub fn attach(webview: &Webview) {
             if update_modifiers(virtual_key, true) {
                 return Ok(());
             }
-            debug_log(&format!(
-                "key vk={} ctrl={} shift={} alt={}",
-                virtual_key,
-                ctrl_down(),
-                shift_down(),
-                alt_down()
-            ));
             if handle_key(&app, virtual_key) {
                 let _ = unsafe { args.SetHandled(true) };
             }
@@ -207,8 +188,7 @@ fn handle_key(app: &AppHandle, vk: u32) -> bool {
             true
         }
         VK_N if !shift => {
-            let result = app.emit_to(MAIN_WEBVIEW, "add-service", ());
-            debug_log(&format!("emit add-service: {result:?}"));
+            let _ = app.emit_to(MAIN_WEBVIEW, "add-service", ());
             true
         }
         VK_D if shift => {

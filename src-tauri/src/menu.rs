@@ -5,9 +5,10 @@ use tauri::menu::{
 };
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Rebuilds the native macOS menu. The Services menu mirrors the current
-/// sidebar order and binds ⌘1…⌘9, so shortcuts still work while a service
-/// webview (not the shell) has keyboard focus.
+/// Rebuilds the native menu. The Services menu mirrors the current sidebar
+/// order and binds CmdOrCtrl+1…9. macOS gets the standard app menu; Windows
+/// uses a conventional File/Edit/View/Services/Window/Help layout with Exit
+/// under File instead of a macOS-style app menu.
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let (services, global_dnd) = {
         let state = app.state::<AppState>();
@@ -32,6 +33,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let check_updates = MenuItemBuilder::new("Check for Updates…")
         .id("check-updates")
         .build(app)?;
+    #[cfg(target_os = "macos")]
     let app_menu = SubmenuBuilder::new(app, "Kestrel")
         .item(&check_updates)
         .separator()
@@ -51,11 +53,26 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .accelerator("CmdOrCtrl+N")
         .build(app)?;
     let close_window = PredefinedMenuItem::close_window(app, None)?;
+    #[cfg(target_os = "macos")]
     let file_menu = SubmenuBuilder::new(app, "File")
         .item(&add_service)
         .separator()
         .item(&close_window)
         .build()?;
+    #[cfg(not(target_os = "macos"))]
+    let file_menu = {
+        let quit = MenuItemBuilder::new("Exit")
+            .id("quit")
+            .accelerator("CmdOrCtrl+Q")
+            .build(app)?;
+        SubmenuBuilder::new(app, "File")
+            .item(&add_service)
+            .separator()
+            .item(&close_window)
+            .separator()
+            .item(&quit)
+            .build()?
+    };
 
     let undo = PredefinedMenuItem::undo(app, None)?;
     let redo = PredefinedMenuItem::redo(app, None)?;
@@ -102,7 +119,12 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .accelerator("CmdOrCtrl+Shift+D")
         .checked(global_dnd)
         .build(app)?;
+    #[cfg(target_os = "macos")]
     let fullscreen = PredefinedMenuItem::fullscreen(app, None)?;
+    #[cfg(not(target_os = "macos"))]
+    let fullscreen = MenuItemBuilder::new("Fullscreen")
+        .id("toggle-fullscreen")
+        .build(app)?;
     let view_menu = SubmenuBuilder::new(app, "View")
         .item(&back)
         .item(&forward)
@@ -148,6 +170,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .item(&maximize)
         .build()?;
 
+    #[cfg(target_os = "macos")]
     let menu = MenuBuilder::new(app)
         .items(&[
             &app_menu,
@@ -158,6 +181,22 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             &window_menu,
         ])
         .build()?;
+    #[cfg(not(target_os = "macos"))]
+    let menu = {
+        let help_menu = SubmenuBuilder::new(app, "Help")
+            .item(&check_updates)
+            .build()?;
+        MenuBuilder::new(app)
+            .items(&[
+                &file_menu,
+                &edit_menu,
+                &view_menu,
+                &services_menu,
+                &window_menu,
+                &help_menu,
+            ])
+            .build()?
+    };
 
     app.set_menu(menu)?;
     Ok(())
@@ -195,6 +234,15 @@ pub fn on_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
             with_active(app, |manager, service| {
                 manager.home(&service.id, &service.url)
             });
+        }
+        "toggle-fullscreen" => {
+            if let Some(window) = app.get_window(crate::MAIN_WINDOW) {
+                let fullscreen = window.is_fullscreen().unwrap_or(false);
+                let _ = window.set_fullscreen(!fullscreen);
+            }
+        }
+        "quit" => {
+            app.exit(0);
         }
         _ if id.starts_with("service-") => {
             if let Ok(index) = id["service-".len()..].parse::<usize>() {

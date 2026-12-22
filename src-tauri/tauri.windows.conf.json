@@ -24,9 +24,12 @@
     "longDescription": "Kestrel hosts messaging and productivity web apps in isolated WebView2 views, with per-service User-Agent overrides and a compact native shell.",
     "windows": {
       "webviewInstallMode": {
-        "type": "downloadBootstrapper"
+        "type": "embedBootstrapper"
       },
       "minimumWebview2Version": "101.0.1210.39"
-    }
+    },
+    "targets": [
+      "nsis"
+    ]
   }
 }

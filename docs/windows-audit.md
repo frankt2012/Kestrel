@@ -423,6 +423,12 @@ yet wired up.
   quarantined it, so that approach was discarded. Modifier state is tracked
   from WebView2 key events as a fallback for synthetic input (with a short
   expiry) and ORed with `GetAsyncKeyState` for real hardware.
+- **Memory footprint (initial measurement):** with the shell plus one active
+  service on the 8 GB ARM64 VM, Kestrel used ~37 MB working set; the WebView2
+  browser process ~124 MB, GPU process ~130 MB, two utilities ~42 + 22 MB, and
+  the two renderers (shell + service) ~109 + 65 MB — roughly 528 MB total. The
+  memory governor's 12/7/4% thresholds are unchanged; a multi-service profile
+  and a Windows-specific threshold review are still open.
 - **Power/session hooks:** a message-only window registers
   `WM_POWERBROADCAST` (suspend/resume via `PBT_APMSUSPEND` /
   `PBT_APMRESUMEAUTOMATIC`, display state via `GUID_CONSOLE_DISPLAY_STATE`)
@@ -455,9 +461,14 @@ yet wired up.
   probe-downloaded file to `C:\Users\frank\Downloads\sample-kestrel.txt`
   (3300 bytes) with the expected filename. Reveal/open use
   `explorer.exe /select,` and `explorer.exe`; clipboard uses `clip.exe`.
-- **Single instance:** a second launch of the exe while Kestrel was running
-  exited 0 and left one `kestrel` process, with the plugin callback showing
-  and focusing the main window.
+- **Single instance / close-to-tray:** a second launch of the exe while Kestrel
+  was running exited 0 and left one `kestrel` process, with the plugin callback
+  showing and focusing the main window. Pressing Ctrl+W (or closing the window)
+  hid Kestrel while keeping the process and WebView2 runtime alive; launching a
+  second instance restored the hidden window.
+- **Launch at login:** toggling `launchAtLogin` on Windows added
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Kestrel` pointing at
+  the running executable; turning it off removed the Run entry.
 - **Windows menu layout:** Windows now gets a conventional
   File / Edit / View / Services / Window / Help menu bar instead of the macOS
   app menu. Exit lives under File (custom `quit` event), Help contains Check for

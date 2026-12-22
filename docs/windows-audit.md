@@ -401,7 +401,9 @@ yet wired up.
   paths create WebView2 children on worker threads instead of the UI thread.
 - **Named profile isolation:** two probe services on the same origin keep
   separate `localStorage` / cookie state (`alpha` vs `beta`) via WebView2
-  named profiles. Auth popups receive the opener's profile identifier.
+  named profiles. Auth popups receive the opener's profile identifier; a
+  popup opened from the `alpha` service displayed `stored tag: alpha` in the
+  managed "Sign in" window, confirming profile sharing on Windows.
 - **Crash recovery:** a WebView2 `ICoreWebView2::add_ProcessFailed` hook maps
   renderer/browser exits into the existing crashed-service state and recreates
   views off the callback thread. Killing a service renderer marked only that

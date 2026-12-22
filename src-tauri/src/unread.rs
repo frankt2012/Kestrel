@@ -12,18 +12,6 @@ pub struct UnreadPayload {
     pub unread: HashMap<String, Unread>,
 }
 
-#[cfg(target_os = "windows")]
-fn debug_log(line: &str) {
-    use std::io::Write;
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open("C:\\Users\\Public\\KestrelTest\\unread.log")
-    {
-        let _ = writeln!(file, "{line}");
-    }
-}
-
 /// Reads the normalized object maintained by UNREAD_OBSERVER_SCRIPT. This keeps
 /// remote service pages away from Tauri IPC entirely.
 pub fn spawn_poller(app: AppHandle) {
@@ -35,25 +23,15 @@ pub fn spawn_poller(app: AppHandle) {
                 state.webviews.loaded_views()
             };
 
-            #[cfg(target_os = "windows")]
-            debug_log(&format!("poll views={}", views.len()));
             for (id, webview) in views {
                 let app_callback = app.clone();
                 let id_callback = id.clone();
-                #[cfg(target_os = "windows")]
-                debug_log(&format!("eval {id}"));
-                let eval_result = webview.eval_with_callback(
+                let _ = webview.eval_with_callback(
                     "({ unread: window.__WEBDECK_UNREAD__ || null, media: window.__WEBDECK_MEDIA_PLAYING__ === true })",
                     move |result| {
-                        #[cfg(target_os = "windows")]
-                        debug_log(&format!("callback {id_callback}: {result}"));
                         let Some((unread, media)) = parse_state(&result) else {
-                            #[cfg(target_os = "windows")]
-                            debug_log(&format!("parse failed {id_callback}"));
                             return;
                         };
-                        #[cfg(target_os = "windows")]
-                        debug_log(&format!("parsed {id_callback}: {:?} {:?}", unread, media));
                         let state = app_callback.state::<AppState>();
                         state.webviews.set_media_playing(&id_callback, media);
 
@@ -78,10 +56,6 @@ pub fn spawn_poller(app: AppHandle) {
                         }
                     },
                 );
-                #[cfg(target_os = "windows")]
-                if let Err(error) = eval_result {
-                    debug_log(&format!("eval error {id}: {error}"));
-                }
             }
 
             std::thread::sleep(Duration::from_secs(4));

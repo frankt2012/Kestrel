@@ -83,6 +83,17 @@ mod platform {
 
     static POWER_TX: OnceLock<Sender<PowerEvent>> = OnceLock::new();
 
+    fn debug_log(line: &str) {
+        use std::io::Write;
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open("C:\\Users\\Public\\KestrelTest\\power.log")
+        {
+            let _ = writeln!(file, "{line}");
+        }
+    }
+
     /// Observes Windows suspend/resume, display power, and session lock/unlock
     /// notifications on a dedicated message-only window. Governor work runs on
     /// a worker thread so WebView2 activation never happens on the UI thread.
@@ -111,7 +122,8 @@ mod platform {
                     lpszClassName: w!("KestrelPowerSink"),
                     ..Default::default()
                 };
-                RegisterClassW(&class);
+                let atom = RegisterClassW(&class);
+                debug_log(&format!("register class atom={atom}"));
                 let hwnd = match CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     w!("KestrelPowerSink"),
@@ -128,21 +140,33 @@ mod platform {
                 ) {
                     Ok(hwnd) => hwnd,
                     Err(error) => {
+                        debug_log(&format!("create window failed: {error}"));
                         eprintln!("kestrel: could not create power event window: {error}");
                         return;
                     }
                 };
+                debug_log(&format!("window hwnd={:?}", hwnd.0));
 
-                if let Err(error) = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) {
-                    eprintln!("kestrel: could not register session notifications: {error}");
+                match WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) {
+                    Ok(()) => debug_log("session notification registered"),
+                    Err(error) => {
+                        debug_log(&format!("session notification failed: {error}"));
+                        eprintln!("kestrel: could not register session notifications: {error}");
+                    }
                 }
                 let display = RegisterPowerSettingNotification(
                     HANDLE(hwnd.0),
                     &GUID_CONSOLE_DISPLAY_STATE,
                     DEVICE_NOTIFY_WINDOW_HANDLE,
                 );
-                if let Err(error) = display {
-                    eprintln!("kestrel: could not register display power notifications: {error}");
+                match display {
+                    Ok(_) => debug_log("display power notification registered"),
+                    Err(error) => {
+                        debug_log(&format!("display power notification failed: {error}"));
+                        eprintln!(
+                            "kestrel: could not register display power notifications: {error}"
+                        );
+                    }
                 }
 
                 let mut message = MSG::default();

@@ -286,7 +286,12 @@ pub fn windows_shortcut_bridge_script() -> &'static str {
     if (String(event.key || '').toLowerCase() !== 'n') return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    window.open('https://webdeck.invalid/action?name=add-service', '_blank');
+    var target = 'https://webdeck.invalid/action?name=add-service';
+    try {
+      (window.top || window).location.href = target;
+    } catch (error) {
+      location.href = target;
+    }
   }, true);
 })();
 "##

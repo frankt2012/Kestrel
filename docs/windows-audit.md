@@ -485,7 +485,11 @@ yet wired up.
   without races), builds the x64 NSIS installer with updater artifacts enabled,
   prefers NSIS in the updater manifest, and uploads Windows checksums that a
   final `checksums` job combines with the macOS hashes into `SHA256SUMS.txt`.
-  The release workflow has not yet been exercised end-to-end by a tag.
+  The release workflow has not yet been exercised end-to-end by a tag. A local
+  release-config build on the VM with a temporary signing key confirmed the
+  Tauri 2.13 updater artifact shape on Windows: the NSIS `setup.exe` plus
+  `setup.exe.sig` (the v2 updater installs the NSIS executable directly; no
+  legacy `.nsis.zip` wrapper is produced).
 - **Windows UI/copy:** snapshots now carry `platform`; the shell adds a
   `platform-windows` class, swaps shortcut hints to `Ctrl+`/`Shift+`/`Alt`,
   uses Windows wording (`Show in Explorer`, `taskbar`, `WebView2`, `Start with

@@ -445,8 +445,10 @@ yet wired up.
   The running browser process command line was verified to contain these
   flags. All WebView environments sharing the user-data directory must use
   identical arguments; a mismatch would make WebView2 refuse to create the
-  next environment. Long-duration hidden Live-service socket behavior still
-  needs a multi-minute soak test.
+  next environment. A hidden Live-service soak test (a probe page incrementing
+  its title every 2 seconds while covered by other windows) reached 71 unread
+  updates over ~2.2 minutes, confirming hidden timers keep running with these
+  arguments. Longer multi-hour socket/media soak testing is still advisable.
 - **Unread polling / taskbar badge:** WebView2 runs document-created scripts
   in a DOM where `document.documentElement` (and `<title>`) may still be
   absent; the unread observer previously threw on `headObserver.observe(null)`
@@ -504,12 +506,15 @@ yet wired up.
 
 ### Still open for the full port
 
-- Auth popup end-to-end OAuth/profile-sharing test; notification toast and
-  click callback on Windows (the unread-notification path ran on the installed
-  build with DND off, but no toast was visible in the VM screenshot — check
-  OS notification settings/AUMID registration); tray menu interaction and
-  visual check of the overlay icon on a visible taskbar; real sleep/display-off
-  hardware test.
+- Auth popup end-to-end OAuth/profile-sharing test (profile sharing itself is
+  verified); notification click callback on Windows. Toast banners were not
+  visible in the VM screenshot even though Windows Settings showed
+  Notifications On, Do Not Disturb Off, `WpnService` running, and
+  `ToastEnabled=1`; a raw WinRT `ToastNotification` with the same AUMID also
+  produced no visible banner, so this looks like a VM/OS toast-display policy
+  issue rather than Kestrel-specific, but still needs verification on a real
+  Windows desktop. Tray menu interaction and visual check of the overlay icon
+  on a visible taskbar; real sleep/display-off hardware test.
 - Multi-minute hidden Live-service soak test and memory measurement per
   WebView2 service (the Windows memory-governor thresholds are still the macOS
   12/7/4% defaults).

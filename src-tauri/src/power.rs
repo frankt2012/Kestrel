@@ -1,8 +1,8 @@
 //! Sleep, display, and session-lock hooks for the memory governor.
 //!
-//! macOS uses NSWorkspace notifications. Windows will use the native
-//! power/session notifications; the non-macOS build currently keeps the same
-//! public entry point with no-op behavior during the initial porting scaffold.
+//! macOS uses NSWorkspace notifications. Windows uses a message-only window
+//! that listens for power broadcasts and WTS session changes. Other platforms
+//! keep the same public entry point as a no-op.
 
 #[cfg(target_os = "macos")]
 mod platform {
@@ -141,14 +141,8 @@ mod platform {
                     &GUID_CONSOLE_DISPLAY_STATE,
                     DEVICE_NOTIFY_WINDOW_HANDLE,
                 );
-                match display {
-                    Ok(_) => debug_log("display power notification registered"),
-                    Err(error) => {
-                        debug_log(&format!("display power notification failed: {error}"));
-                        eprintln!(
-                            "kestrel: could not register display power notifications: {error}"
-                        );
-                    }
+                if let Err(error) = display {
+                    eprintln!("kestrel: could not register display power notifications: {error}");
                 }
 
                 let mut message = MSG::default();

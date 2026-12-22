@@ -1,4 +1,8 @@
-use crate::config::{IconMode, Service, UA_CHROME};
+#[cfg(not(target_os = "windows"))]
+use crate::config::UA_CHROME;
+#[cfg(target_os = "windows")]
+use crate::config::UA_CHROME_WINDOWS as UA_CHROME;
+use crate::config::{IconMode, Service};
 use crate::{commands, AppState, MAIN_WEBVIEW};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use std::collections::{HashMap, HashSet};

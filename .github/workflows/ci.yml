@@ -4,13 +4,33 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, windows-port]
   pull_request:
   workflow_dispatch:
 
 jobs:
   test:
     runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build shell
+        run: npm run build
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy -p kestrel --all-targets
+      - name: Test
+        run: cargo test -p kestrel
+
+  windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

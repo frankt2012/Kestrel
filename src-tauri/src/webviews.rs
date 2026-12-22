@@ -1553,6 +1553,7 @@ fn enable_navigation_gestures(webview: &Webview) {
 }
 
 /// Service webviews use the `svc-<id>` label assigned by `Service::webview_label`.
+#[allow(dead_code)]
 pub fn service_id_from_label(label: &str) -> Option<&str> {
     label.strip_prefix("svc-").filter(|id| !id.is_empty())
 }

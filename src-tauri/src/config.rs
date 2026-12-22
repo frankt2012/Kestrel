@@ -35,10 +35,12 @@ fn default_zoom() -> f64 {
 /// Safari's public macOS user agent. WKWebView's stock agent omits the
 /// `Version/... Safari/...` tokens, which several sites use to detect an
 /// embedded browser.
+#[cfg(not(target_os = "windows"))]
 pub const UA_SAFARI: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15";
 
 /// A current desktop Chrome agent on macOS. This is the most reliable preset
 /// for WhatsApp Web and Google Messages.
+#[cfg(not(target_os = "windows"))]
 pub const UA_CHROME: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 
 /// A current desktop Chrome agent on Windows. WebView2's stock agent includes

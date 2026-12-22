@@ -456,6 +456,23 @@ yet wired up.
 - **Single instance:** a second launch of the exe while Kestrel was running
   exited 0 and left one `kestrel` process, with the plugin callback showing
   and focusing the main window.
+- **Windows menu layout:** Windows now gets a conventional
+  File / Edit / View / Services / Window / Help menu bar instead of the macOS
+  app menu. Exit lives under File (custom `quit` event), Help contains Check for
+  Updates, and Fullscreen uses a custom window handler because muda's
+  predefined fullscreen item has no Windows implementation.
+- **NSIS installer:** `tauri.windows.conf.json` selects NSIS only with the
+  embedded WebView2 bootstrapper. The ARM64 VM built
+  `Kestrel_0.2.0_arm64-setup.exe` (~4 MB); silent install exited 0, created
+  `%LOCALAPPDATA%\Kestrel\kestrel.exe` plus uninstaller, Start Menu/Desktop
+  shortcuts, and the Uninstall registry entry. The installed executable
+  launched and loaded the probe services with the Windows menu layout.
+- **Windows release workflow:** `.github/workflows/release.yml` now has a
+  `windows` job after `macos` (serialized so tauri-action merges `latest.json`
+  without races), builds the x64 NSIS installer with updater artifacts enabled,
+  prefers NSIS in the updater manifest, and uploads Windows checksums that a
+  final `checksums` job combines with the macOS hashes into `SHA256SUMS.txt`.
+  The release workflow has not yet been exercised end-to-end by a tag.
 - **Windows UI/copy:** snapshots now carry `platform`; the shell adds a
   `platform-windows` class, swaps shortcut hints to `Ctrl+`/`Shift+`/`Alt`,
   uses Windows wording (`Show in Explorer`, `taskbar`, `WebView2`, `Start with
@@ -470,16 +487,19 @@ yet wired up.
 
 ### Still open for the full port
 
-- Auth popup end-to-end OAuth/profile-sharing test; notification click
-  callback and installed-AUMID behavior; tray menu interaction and visual check
-  of the overlay icon on a visible taskbar; real sleep/display-off hardware
-  test.
+- Auth popup end-to-end OAuth/profile-sharing test; notification toast and
+  click callback on Windows (the unread-notification path ran on the installed
+  build with DND off, but no toast was visible in the VM screenshot — check
+  OS notification settings/AUMID registration); tray menu interaction and
+  visual check of the overlay icon on a visible taskbar; real sleep/display-off
+  hardware test.
 - Multi-minute hidden Live-service soak test and memory measurement per
   WebView2 service (the Windows memory-governor thresholds are still the macOS
   12/7/4% defaults).
-- Windows installer (NSIS likely) and updater manifest merge/signing; release
-  workflow is still macOS-only. x64 runtime/packaging has not been tested on
-  this ARM64 VM; Windows CI currently compiles/tests on x64.
+- End-to-end signed Windows release/updater test (installer build is verified
+  on the ARM64 VM; x64 runtime/packaging and updater install/signature
+  verification still need a real release run). Windows CI compiles/tests on
+  x64 and builds the NSIS ARM64 installer locally on the VM.
 - Simplify the native menu for Windows (the current menu borrows macOS
   predefined items) and decide whether to keep the native title bar or build a
   frameless custom chrome; the first spike uses the native title bar with the

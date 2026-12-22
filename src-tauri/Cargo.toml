@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Kestrel — a lightweight multi-service desktop shell for macOS, built on Tauri v2 and WKWebView"
+description = "Kestrel — a lightweight multi-service desktop shell for macOS and Windows, built on Tauri v2 with WKWebView and WebView2"
 publish = false
 
 [lib]

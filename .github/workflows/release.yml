@@ -1,7 +1,9 @@
 # Kestrel release workflow.
 #
-# Builds a universal macOS release and uploads the DMG, updater artifacts, and
-# latest.json to a draft GitHub Release.
+# Builds a universal macOS release and a Windows x64 NSIS installer, then
+# uploads the installers, updater artifacts, latest.json, and combined
+# SHA256SUMS.txt to a draft GitHub Release. The jobs run serially so the
+# updater manifest is merged without races.
 #
 # - If APPLE_CERTIFICATE is present, the app is Developer ID signed and
 #   notarized.
@@ -95,7 +97,7 @@ jobs:
           projectPath: .
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
           releaseName: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}"
-          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. See the assets below for the DMG, updater files, and checksums."
+          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. See the assets below for the macOS DMG, Windows installer, updater files, and checksums."
           releaseDraft: true
           prerelease: false
           tauriScript: npm run tauri
@@ -113,17 +115,14 @@ jobs:
           projectPath: .
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
           releaseName: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}"
-          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. Unsigned ad-hoc build; see the README for first-launch instructions. Assets include the DMG, updater files, and checksums."
+          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. See the assets below for the macOS DMG, Windows installer, updater files, and checksums."
           releaseDraft: true
           prerelease: false
           tauriScript: npm run tauri
           args: --target universal-apple-darwin --config src-tauri/tauri.release.conf.json
           includeUpdaterJson: true
 
-      - name: Upload checksums
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      - name: Compute macOS checksums
         run: |
           set -euo pipefail
           BUNDLE=target/universal-apple-darwin/release/bundle
@@ -134,5 +133,94 @@ jobs:
           {
             printf '%s  %s\n' "$dmg_hash" "$dmg_name"
             printf '%s  %s\n' "$tar_hash" "Kestrel_universal.app.tar.gz"
-          } > SHA256SUMS.txt
-          gh release upload "$TAG" SHA256SUMS.txt --clobber
+          } > SHA256SUMS.macos.txt
+
+      - name: Upload macOS checksums artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-checksums
+          path: target/universal-apple-darwin/release/bundle/SHA256SUMS.macos.txt
+
+  windows:
+    needs: macos
+    runs-on: windows-latest
+    env:
+      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Check updater signing key
+        if: env.HAS_UPDATER_KEY != 'true'
+        run: |
+          echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD repository secrets before releasing."
+          exit 1
+
+      - name: Build Windows NSIS release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: .
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}"
+          releaseBody: "Kestrel ${{ github.event.inputs.tag || github.ref_name }}. See the assets below for the macOS DMG, Windows installer, updater files, and checksums."
+          releaseDraft: true
+          prerelease: false
+          tauriScript: npm run tauri
+          args: --config src-tauri/tauri.release.conf.json
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+
+      - name: Compute Windows checksums
+        shell: pwsh
+        run: |
+          $bundle = 'target/release/bundle/nsis'
+          $lines = Get-ChildItem -Path $bundle -File |
+            Where-Object { $_.Extension -in '.exe', '.zip' } |
+            Sort-Object Name |
+            ForEach-Object {
+              '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLower(), $_.Name
+            }
+          $lines | Set-Content -Path 'target/release/bundle/SHA256SUMS.windows.txt' -Encoding ascii
+
+      - name: Upload Windows checksums artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-checksums
+          path: target/release/bundle/SHA256SUMS.windows.txt
+
+  checksums:
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-checksums
+          path: artifacts/macos
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-checksums
+          path: artifacts/windows
+
+      - name: Combine and upload checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          cat artifacts/macos/SHA256SUMS.macos.txt artifacts/windows/SHA256SUMS.windows.txt > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber --repo "${{ github.repository }}"

@@ -381,3 +381,104 @@ and advanced proxy support can follow.
 - Windows UA preset mapping and whether to keep the "Safari macOS" identity for
   Google services or split presets by platform.
 - Authenticode certificate budget/timing for public Windows distribution.
+
+## Implementation progress on `windows-port`
+
+The first spike milestone is now implemented and exercised on a Windows 11
+ARM64 VM (200% display scaling, WebView2 Runtime 159, Node 22, Rust stable,
+MSVC ARM64 toolchain). This is still a development build via
+`tauri build --no-bundle`; installers and the Windows release workflow are not
+yet wired up.
+
+### Completed and verified
+
+- **Compile scaffold + Windows config:** Apple-only crates/modules are
+  target-gated; Windows dependencies (`webview2-com`, `windows`, single-instance
+  plugin) are in place. `src-tauri/tauri.windows.conf.json` keeps the native
+  Windows title bar/menu and sets `additionalBrowserArgs` plus the minimum
+  WebView2 version (`101.0.1210.39` for named profiles).
+- **Off-main-thread child views:** service activation and menu/tray/power
+  paths create WebView2 children on worker threads instead of the UI thread.
+- **Named profile isolation:** two probe services on the same origin keep
+  separate `localStorage` / cookie state (`alpha` vs `beta`) via WebView2
+  named profiles. Auth popups receive the opener's profile identifier.
+- **Crash recovery:** a WebView2 `ICoreWebView2::add_ProcessFailed` hook maps
+  renderer/browser exits into the existing crashed-service state and recreates
+  views off the callback thread. Killing a service renderer marked only that
+  service "Needs reload"; selecting it recreated the renderer with its profile
+  intact. The main shell also installs the hook and reloads itself.
+- **Keyboard shortcuts:** `Ctrl+1..9`, `Ctrl+R`, `Ctrl+[`/`]`,
+  `Ctrl+Shift+H`, `Ctrl+K`, `Ctrl+B`, `Ctrl+N`, `Ctrl+Shift+D`, `Ctrl+W`, and
+  `Ctrl+Q` work while a service WebView2 (or the shell) has focus. They are
+  handled through WebView2's per-controller `AcceleratorKeyPressed` event and
+  marked handled, not through a global low-level hook: an initial
+  `WH_KEYBOARD_LL` implementation compiled and worked, but Windows Defender
+  flagged the custom test executable as `Trojan:Win32/Bearfoos.B!ml` and
+  quarantined it, so that approach was discarded. Modifier state is tracked
+  from WebView2 key events as a fallback for synthetic input (with a short
+  expiry) and ORed with `GetAsyncKeyState` for real hardware.
+- **Power/session hooks:** a message-only window registers
+  `WM_POWERBROADCAST` (suspend/resume via `PBT_APMSUSPEND` /
+  `PBT_APMRESUMEAUTOMATIC`, display state via `GUID_CONSOLE_DISPLAY_STATE`)
+  and `WM_WTSSESSION_CHANGE` (`WTS_SESSION_LOCK` / `WTS_SESSION_UNLOCK`).
+  Events queue to a governor worker thread. Posting synthetic suspend, resume,
+  lock, and unlock messages to the window produced renderer counts
+  `3 -> 1 -> 2 -> 1 -> 2` (shell + two loaded services, then only the shell,
+  then shell + active service), confirming the governor's hibernate/wake path
+  runs without deadlocking. Real OS sleep/display-off transitions were not
+  exercised on this VM.
+- **Background timers:** every WebView (main, service children, and auth
+  popups) passes the same browser arguments:
+  `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`.
+  The running browser process command line was verified to contain these
+  flags. All WebView environments sharing the user-data directory must use
+  identical arguments; a mismatch would make WebView2 refuse to create the
+  next environment. Long-duration hidden Live-service socket behavior still
+  needs a multi-minute soak test.
+- **Unread polling / taskbar badge:** WebView2 runs document-created scripts
+  in a DOM where `document.documentElement` (and `<title>`) may still be
+  absent; the unread observer previously threw on `headObserver.observe(null)`
+  and never reached its interval, so every page reported `{count:0}`. The
+  observer and spellcheck script now tolerate document-start DOM absence, and
+  unread counts are picked up correctly from titles on Windows. Taskbar
+  unread badges are implemented with `Window::set_overlay_icon` and a generated
+  32×32 count/dot icon (replacing the unsupported `set_badge_count`); the path
+  was exercised with a live hidden service reporting `(2)`. Tray icon on
+  Windows uses the colored app tile and keeps the count in the tooltip.
+- **Downloads:** `DownloadStarting` plus file-size polling saved a
+  probe-downloaded file to `C:\Users\frank\Downloads\sample-kestrel.txt`
+  (3300 bytes) with the expected filename. Reveal/open use
+  `explorer.exe /select,` and `explorer.exe`; clipboard uses `clip.exe`.
+- **Single instance:** a second launch of the exe while Kestrel was running
+  exited 0 and left one `kestrel` process, with the plugin callback showing
+  and focusing the main window.
+- **Windows UI/copy:** snapshots now carry `platform`; the shell adds a
+  `platform-windows` class, swaps shortcut hints to `Ctrl+`/`Shift+`/`Alt`,
+  uses Windows wording (`Show in Explorer`, `taskbar`, `WebView2`, `Start with
+  Windows`), hides the macOS traffic-light gap, and adapts UA preset labels.
+  On Windows, both the `safari` (Gmail/Google templates) and `chrome` presets
+  resolve to a plain Windows desktop Chrome User-Agent without the `Edg/`
+  token; the Google notice recommends the Chrome preset. ICO files are now
+  accepted by the icon picker and cached directly on Windows (no `sips`).
+- **CI:** `.github/workflows/ci.yml` now runs the frontend build, fmt, clippy,
+  and Rust tests on both `macos-latest` and `windows-latest`, and triggers on
+  `windows-port` pushes.
+
+### Still open for the full port
+
+- Auth popup end-to-end OAuth/profile-sharing test; notification click
+  callback and installed-AUMID behavior; tray menu interaction and visual check
+  of the overlay icon on a visible taskbar; real sleep/display-off hardware
+  test.
+- Multi-minute hidden Live-service soak test and memory measurement per
+  WebView2 service (the Windows memory-governor thresholds are still the macOS
+  12/7/4% defaults).
+- Windows installer (NSIS likely) and updater manifest merge/signing; release
+  workflow is still macOS-only. x64 runtime/packaging has not been tested on
+  this ARM64 VM; Windows CI currently compiles/tests on x64.
+- Simplify the native menu for Windows (the current menu borrows macOS
+  predefined items) and decide whether to keep the native title bar or build a
+  frameless custom chrome; the first spike uses the native title bar with the
+  existing HTML toolbar below it.
+- Re-test Google account sign-in with WebView2's real policy behavior;
+  client hints may still identify the embedded engine even with a Chrome UA.

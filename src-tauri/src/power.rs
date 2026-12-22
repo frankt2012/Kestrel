@@ -83,17 +83,6 @@ mod platform {
 
     static POWER_TX: OnceLock<Sender<PowerEvent>> = OnceLock::new();
 
-    fn debug_log(line: &str) {
-        use std::io::Write;
-        if let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open("C:\\Users\\Public\\KestrelTest\\power.log")
-        {
-            let _ = writeln!(file, "{line}");
-        }
-    }
-
     /// Observes Windows suspend/resume, display power, and session lock/unlock
     /// notifications on a dedicated message-only window. Governor work runs on
     /// a worker thread so WebView2 activation never happens on the UI thread.
@@ -122,8 +111,7 @@ mod platform {
                     lpszClassName: w!("KestrelPowerSink"),
                     ..Default::default()
                 };
-                let atom = RegisterClassW(&class);
-                debug_log(&format!("register class atom={atom}"));
+                RegisterClassW(&class);
                 let hwnd = match CreateWindowExW(
                     WINDOW_EX_STYLE(0),
                     w!("KestrelPowerSink"),
@@ -140,19 +128,13 @@ mod platform {
                 ) {
                     Ok(hwnd) => hwnd,
                     Err(error) => {
-                        debug_log(&format!("create window failed: {error}"));
                         eprintln!("kestrel: could not create power event window: {error}");
                         return;
                     }
                 };
-                debug_log(&format!("window hwnd={:?}", hwnd.0));
 
-                match WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) {
-                    Ok(()) => debug_log("session notification registered"),
-                    Err(error) => {
-                        debug_log(&format!("session notification failed: {error}"));
-                        eprintln!("kestrel: could not register session notifications: {error}");
-                    }
+                if let Err(error) = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) {
+                    eprintln!("kestrel: could not register session notifications: {error}");
                 }
                 let display = RegisterPowerSettingNotification(
                     HANDLE(hwnd.0),

@@ -218,9 +218,12 @@ pub fn unread_observer_script(service: &Service) -> String {
 
   update();
 
+  var titleAttached = false;
   var attach = function () {
+    if (titleAttached) return true;
     var title = document.querySelector('title');
     if (!title) return false;
+    titleAttached = true;
     new MutationObserver(update).observe(title, {
       childList: true,
       characterData: true,
@@ -229,14 +232,29 @@ pub fn unread_observer_script(service: &Service) -> String {
     return true;
   };
 
-  if (!attach()) {
+  var watchDocument = function () {
+    if (!attach()) return false;
+    update();
+    return true;
+  };
+
+  if (!watchDocument()) {
     var headObserver = new MutationObserver(function () {
-      if (attach()) headObserver.disconnect();
-      update();
+      if (watchDocument()) headObserver.disconnect();
     });
-    headObserver.observe(document.documentElement, { childList: true, subtree: true });
+    var startWatching = function () {
+      if (document.documentElement) {
+        headObserver.observe(document.documentElement, { childList: true, subtree: true });
+      }
+    };
+    if (document.documentElement) startWatching();
+    else document.addEventListener('readystatechange', startWatching, { once: true });
   }
 
+  document.addEventListener('DOMContentLoaded', function () {
+    attach();
+    update();
+  }, { once: true });
   setInterval(update, 2000);
 })();
 "##;
@@ -296,7 +314,9 @@ pub fn spellcheck_script(enabled: bool) -> String {
         r#"(function () {{
   var enabled = {enabled};
   var apply = function () {{
-    document.documentElement.setAttribute('spellcheck', enabled ? 'true' : 'false');
+    var root = document.documentElement;
+    if (!root) return;
+    root.setAttribute('spellcheck', enabled ? 'true' : 'false');
     var fields = document.querySelectorAll('input, textarea, [contenteditable]');
     for (var i = 0; i < fields.length; i++) {{
       try {{ fields[i].spellcheck = enabled; }} catch (e) {{}}

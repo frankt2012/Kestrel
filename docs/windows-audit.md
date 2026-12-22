@@ -411,7 +411,11 @@ yet wired up.
   `Ctrl+Shift+H`, `Ctrl+K`, `Ctrl+B`, `Ctrl+N`, `Ctrl+Shift+D`, `Ctrl+W`, and
   `Ctrl+Q` work while a service WebView2 (or the shell) has focus. They are
   handled through WebView2's per-controller `AcceleratorKeyPressed` event and
-  marked handled, not through a global low-level hook: an initial
+  marked handled. Ctrl+N is reserved by WebView2 before that event fires, so
+  service pages also get a small document-created bridge that routes Ctrl+N
+  through the existing `webdeck.invalid` sentinel to open Add Service (the
+  only action exposed through that bridge). This is not a global low-level
+  hook: an initial
   `WH_KEYBOARD_LL` implementation compiled and worked, but Windows Defender
   flagged the custom test executable as `Trojan:Win32/Bearfoos.B!ml` and
   quarantined it, so that approach was discarded. Modifier state is tracked

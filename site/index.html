@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#080a0f" />
+    <title>Kestrel — All your web services, one quiet window.</title>
+    <meta
+      name="description"
+      content="Kestrel puts Gmail, Slack, WhatsApp, Discord, Notion and any other web app into one fast native desktop window on macOS and Windows — isolated per-service profiles, a smart memory governor, and a keyboard-first workspace."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Kestrel — All your web services, one quiet window." />
+    <meta
+      property="og:description"
+      content="A local-first desktop shell for the web apps you live in. Native macOS and Windows views, isolated profiles, memory-aware hibernation, and signed auto-updates."
+    />
+    <meta property="og:image" content="https://frankt2012.github.io/Kestrel/assets/screenshots/04-services-1600.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="Kestrel home">
+          <img src="./assets/icon-256.png" width="30" height="30" alt="" />
+          <span>Kestrel</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#download">Download</a>
+          <a href="https://github.com/frankt2012/Kestrel" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> macOS &amp; Windows · local-first desktop shell</p>
+            <h1>All your web services,<br /><span class="gradient-text">one quiet window.</span></h1>
+            <p class="lead">
+              Kestrel brings Gmail, Slack, WhatsApp, Discord, Notion — and anything else with a
+              URL — into one fast native window. Every service gets its own isolated profile, while
+              a smart memory governor keeps the whole workspace light.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://github.com/frankt2012/Kestrel/releases/latest" rel="noopener">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 21h16" /></svg>
+                Download Kestrel
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/frankt2012/Kestrel" rel="noopener">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.2.8-.6v-2c-3.3.7-3.9-1.6-3.9-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.9 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.5 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6A12 12 0 0 0 12 .5Z" /></svg>
+                View source
+              </a>
+            </div>
+            <ul class="hero-meta" role="list">
+              <li>Free &amp; open source</li>
+              <li>MIT licensed</li>
+              <li>No accounts or telemetry</li>
+            </ul>
+          </div>
+
+          <div class="hero-visual">
+            <div class="window-frame">
+              <img
+                src="./assets/screenshots/04-services-1600.webp"
+                srcset="./assets/screenshots/04-services-800.webp 800w, ./assets/screenshots/04-services-1600.webp 1600w"
+                sizes="(max-width: 920px) 92vw, 580px"
+                width="1600"
+                height="1073"
+                alt="Kestrel showing a service in the main pane with the compact service rail on the left"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="At a glance">
+        <div class="container stats-grid">
+          <div class="stat">
+            <strong>436</strong>
+            <span>ready-made service presets</span>
+          </div>
+          <div class="stat">
+            <strong>2</strong>
+            <span>native platforms: macOS &amp; Windows</span>
+          </div>
+          <div class="stat">
+            <strong>0</strong>
+            <span>telemetry, accounts, or cloud sync</span>
+          </div>
+          <div class="stat">
+            <strong>MIT</strong>
+            <span>open source, yours to keep</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Features</p>
+            <h2>Everything a web workspace needs.<br />Nothing it doesn’t.</h2>
+            <p class="section-lead">
+              Kestrel is a native shell, not another browser tab cloud. It does the quiet work of
+              keeping services separate, responsive, and out of your way.
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="card feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /><path d="M5.5 8h1M5.5 12h1" /></svg>
+              </div>
+              <h3>One window, truly isolated</h3>
+              <p>
+                Every service runs in its own native view with a separate profile, cookies, cache,
+                and storage. Per-service User-Agent presets cover Safari, Chrome, and custom agents;
+                Windows uses WebView2 named profiles for the same isolation.
+              </p>
+            </article>
+
+            <article class="card feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><circle cx="12" cy="12" r="4" /><path d="m6.3 6.3 2.1 2.1M15.6 15.6l2.1 2.1M17.7 6.3l-2.1 2.1M8.4 15.6l-2.1 2.1" /></svg>
+              </div>
+              <h3>Memory that knows when to let go</h3>
+              <p>
+                Live, Periodic, and Manual policies, idle and startup hibernation, LRU caps, and
+                media-aware guards. Under memory pressure, Kestrel hibernates idle services before
+                your machine slows down, and wakes them when you return.
+              </p>
+            </article>
+
+            <article class="card feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" /></svg>
+              </div>
+              <h3>Keyboard first</h3>
+              <p>
+                <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> Quick Switch, <kbd>⌘1</kbd>–<kbd>⌘9</kbd> or
+                <kbd>Ctrl+1</kbd>–<kbd>Ctrl+9</kbd> service jumps, plus reload, history, home,
+                sidebar, and Do Not Disturb shortcuts. It all works while a service has focus.
+              </p>
+            </article>
+
+            <article class="card feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" /><path d="M10 21h4" /></svg>
+              </div>
+              <h3>Notifications, on your terms</h3>
+              <p>
+                Native notifications and unread badges from page titles, with per-service mute,
+                scheduled or global Do Not Disturb, and badge counts on the sidebar, Dock, and
+                Windows taskbar. The active service stays quiet while you are looking at it.
+              </p>
+            </article>
+
+            <article class="card feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+              </div>
+              <h3>Workspaces &amp; presets</h3>
+              <p>
+                Group services into workspaces and switch the whole context at once. Start from 436
+                Ferdium-derived presets, add any URL, drag to reorder, and tune zoom, spellcheck,
+                external links, custom CSS, and custom JavaScript per service.
+              </p>
+            </article>
+
+            <article class="card feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+              </div>
+              <h3>Yours, on your machine</h3>
+              <p>
+                No account, no cloud sync, no telemetry. Services, settings, cookies, and per-service
+                data stay on your computer. Export and restore a JSON backup, copy diagnostics, and
+                open your config folder whenever you need it.
+              </p>
+            </article>
+          </div>
+
+          <ul class="also-list" aria-label="Also included">
+            <li>Menu-bar / tray icon</li>
+            <li>Launch at login</li>
+            <li>Close to tray</li>
+            <li>Downloads panel with live progress</li>
+            <li>Backup &amp; restore</li>
+            <li>Signed auto-updates</li>
+            <li>Window-state restore</li>
+            <li>436 service presets</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="screenshots">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Screenshots</p>
+            <h2>A quiet place for the web.</h2>
+            <p class="section-lead">
+              Dark, compact, and built to stay out of the way. Here is what Kestrel looks like in
+              daily use.
+            </p>
+          </div>
+
+          <div class="gallery">
+            <figure class="card shot shot-wide">
+              <picture>
+                <source
+                  srcset="./assets/screenshots/03-command-palette-800.webp 800w, ./assets/screenshots/03-command-palette-1600.webp 1600w"
+                  sizes="(max-width: 920px) 92vw, 1000px"
+                  type="image/webp"
+                />
+                <img
+                  src="./assets/screenshots/03-command-palette-1600.webp"
+                  width="1600"
+                  height="1073"
+                  alt="Kestrel Quick Switch palette listing services and actions"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <figcaption>
+                <h3>Quick Switch</h3>
+                <p>Jump to a service or run an action with <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> — recents, unread state, and sleeping services included.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="card shot">
+              <picture>
+                <source
+                  srcset="./assets/screenshots/02-add-service-800.webp 800w, ./assets/screenshots/02-add-service-1600.webp 1600w"
+                  sizes="(max-width: 920px) 92vw, 480px"
+                  type="image/webp"
+                />
+                <img
+                  src="./assets/screenshots/02-add-service-1600.webp"
+                  width="1600"
+                  height="1073"
+                  alt="Kestrel Add Service dialog with service presets and options"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <figcaption>
+                <h3>Add anything</h3>
+                <p>Search ready-made presets or paste any URL, then set profile, User-Agent, memory policy, and workspace.</p>
+              </figcaption>
+            </figure>
+
+            <figure class="card shot">
+              <picture>
+                <source
+                  srcset="./assets/screenshots/05-settings-800.webp 800w, ./assets/screenshots/05-settings-1600.webp 1600w"
+                  sizes="(max-width: 920px) 92vw, 480px"
+                  type="image/webp"
+                />
+                <img
+                  src="./assets/screenshots/05-settings-1600.webp"
+                  width="1600"
+                  height="1073"
+                  alt="Kestrel Settings dialog showing appearance, hibernation, memory guard, and notification options"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <figcaption>
+                <h3>Tune it once</h3>
+                <p>Accent color, launch at login, hibernation, memory guard, notification windows, Do Not Disturb, and more.</p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section download" id="download">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Download</p>
+            <h2>Pick your platform.</h2>
+            <p class="section-lead">
+              Both installers are built from the same open-source codebase and update from signed
+              GitHub Releases. Your config and sign-ins stay local.
+            </p>
+          </div>
+
+          <div class="platform-grid">
+            <article class="card platform-card">
+              <div class="platform-head">
+                <span class="platform-badge">macOS</span>
+                <span class="platform-req">macOS 14 Sonoma or newer</span>
+              </div>
+              <h3>Universal app for Apple Silicon &amp; Intel</h3>
+              <p>
+                Native WKWebView views, isolated per-service profiles, a menu-bar tray, Dock badges,
+                natural swipe navigation, and a tiny footprint.
+              </p>
+              <a class="btn btn-primary btn-block" href="https://github.com/frankt2012/Kestrel/releases/latest" rel="noopener">Download for macOS</a>
+              <ol class="install-steps">
+                <li>Open the DMG and drag <strong>Kestrel</strong> into Applications.</li>
+                <li>
+                  On first launch, right-click Kestrel and choose <strong>Open</strong> — the build
+                  is not notarized yet. Or clear the quarantine flag:
+                  <div class="command">
+                    <code>xattr -dr com.apple.quarantine /Applications/Kestrel.app</code>
+                    <button class="copy-btn" type="button" data-copy="xattr -dr com.apple.quarantine /Applications/Kestrel.app" aria-label="Copy command">Copy</button>
+                  </div>
+                </li>
+                <li>Add services from presets or paste any URL.</li>
+              </ol>
+            </article>
+
+            <article class="card platform-card">
+              <div class="platform-head">
+                <span class="platform-badge">Windows</span>
+                <span class="platform-req">Windows 10 / 11 · x64</span>
+              </div>
+              <h3>NSIS installer with WebView2 bootstrapper</h3>
+              <p>
+                Native WebView2 views with named-profile isolation, a Windows-native menu and tray,
+                taskbar unread overlay icons, and the same memory governor.
+              </p>
+              <a class="btn btn-primary btn-block" href="https://github.com/frankt2012/Kestrel/releases/latest" rel="noopener">Download for Windows</a>
+              <ol class="install-steps">
+                <li>Run <strong>Kestrel_*_x64-setup.exe</strong> and follow the installer. It installs per-user and includes the WebView2 bootstrapper (Runtime 101+).</li>
+                <li>If SmartScreen warns because the installer is not Authenticode-signed yet, choose <strong>More info → Run anyway</strong>.</li>
+                <li>Start Kestrel from the Start Menu or Desktop shortcut. Launch at login is optional in Settings.</li>
+              </ol>
+            </article>
+          </div>
+
+          <p class="download-note">
+            Installers, updater signatures, and checksums live on
+            <a href="https://github.com/frankt2012/Kestrel/releases" rel="noopener">GitHub Releases</a>.
+            Kestrel verifies auto-updates with its updater signing key before installing them.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-brand">
+          <img src="./assets/icon-256.png" width="32" height="32" alt="" />
+          <div>
+            <strong>Kestrel</strong>
+            <span>All your services, one quiet window.</span>
+          </div>
+        </div>
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="https://github.com/frankt2012/Kestrel" rel="noopener">GitHub</a>
+          <a href="https://github.com/frankt2012/Kestrel/releases" rel="noopener">Releases</a>
+          <a href="https://github.com/frankt2012/Kestrel/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+          <a href="https://github.com/frankt2012/Kestrel/issues" rel="noopener">Issues</a>
+          <a href="https://github.com/frankt2012/Kestrel/blob/main/LICENSE" rel="noopener">MIT License</a>
+        </nav>
+      </div>
+      <div class="container footer-note">
+        <p>Open source under the MIT License. Built with Tauri v2, Rust, WKWebView, and WebView2.</p>
+      </div>
+    </footer>
+
+    <script>
+      // Small progressive enhancement: copy the macOS quarantine command.
+      document.addEventListener("click", async (event) => {
+        const button = event.target.closest("[data-copy]");
+        if (!button) return;
+        const value = button.getAttribute("data-copy");
+        if (!value) return;
+        try {
+          await navigator.clipboard.writeText(value);
+          const original = button.textContent;
+          button.textContent = "Copied";
+          window.setTimeout(() => {
+            button.textContent = original;
+          }, 1600);
+        } catch {
+          // Clipboard access can be blocked on non-secure origins; leave the command selectable.
+        }
+      });
+    </script>
+  </body>
+</html>

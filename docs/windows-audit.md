@@ -399,6 +399,21 @@ yet wired up.
   WebView2 version (`101.0.1210.39` for named profiles).
 - **Off-main-thread child views:** service activation and menu/tray/power
   paths create WebView2 children on worker threads instead of the UI thread.
+- **Remote-page hardening / Tauri detection:** service webviews and auth
+  popups no longer expose Tauri's bootstrap globals or IPC bridge. A small
+  vendored `tauri-runtime-wry` patch (`vendor/README.md`) strips Tauri/plugin
+  initialization scripts and skips Wry's IPC handler for views that carry a
+  marker script as their first custom script; Kestrel adds that marker to every
+  service view and auth popup, while the main shell keeps full Tauri IPC. An
+  isolated macOS test build confirmed a service page sees
+  `{isTauri: "absent", internals: "undefined", ipc: "undefined"}` (and the same
+  in an auth popup) while the shell UI and popup still work normally. This
+  fixes Proton Mail's late-2026 `9200 INBOX_DESKTOP_TRIAL_END` paywall error
+  for free accounts: Proton's web client treats any Tauri window with
+  `window.isTauri` as its own desktop app, picks the desktop client ID, and
+  rejects new free-account logins. Proton works with a custom ChromeOS UA as
+  an interim workaround, but after this fix the service can go back to Safari
+  or Default WebKit.
 - **Named profile isolation:** two probe services on the same origin keep
   separate `localStorage` / cookie state (`alpha` vs `beta`) via WebView2
   named profiles. Auth popups receive the opener's profile identifier; a

@@ -3,6 +3,23 @@
 All notable changes to Kestrel are documented here. Kestrel follows semantic
 versioning.
 
+## 0.2.1 — 2026-12-25
+
+- **Proton Mail sign-in fix and remote-service hardening.** Service webviews
+  and auth popups no longer expose Tauri's injected globals or IPC bridge, so
+  remote pages cannot see `window.isTauri`, `window.__TAURI_INTERNALS__`, or
+  `window.ipc`. This prevents services from mistaking Kestrel for another
+  desktop app: Proton Mail's free-account login previously failed after a
+  session expiry with error `9200` ("Unlock access by upgrading to any paid
+  Proton Mail plan") because Proton detected Tauri and chose its desktop
+  client ID. The main Kestrel shell keeps its Tauri APIs unchanged.
+- Proton Mail can now use the normal **Safari macOS** or **Default WebKit**
+  User-Agent preset again. An existing custom ChromeOS User-Agent workaround
+  continues to work and is no longer required.
+- Adds a narrow local patch to `tauri-runtime-wry` (`vendor/README.md`) that
+  strips Tauri/plugin bootstrap scripts and skips the IPC handler for marked
+  remote-content views only.
+
 ## 0.2.0 — 2026-12-20
 
 - Right-click **Download Image**, **Download Linked File**, and **Download

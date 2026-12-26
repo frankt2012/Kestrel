@@ -15,6 +15,13 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, 
 use url::Url;
 use uuid::Uuid;
 
+/// Marker consumed by the patched `tauri-runtime-wry` (see `vendor/README.md`).
+/// It must be the first custom initialization script on remote-content views:
+/// the runtime strips Tauri's bootstrap scripts up to this marker and leaves
+/// the app scripts that follow it, hiding `window.isTauri` and IPC from remote
+/// pages while keeping shell IPC in the main webview intact.
+const REMOTE_WEBVIEW_MARKER: &str = "/* kestrel:remote-webview-no-tauri-globals */";
+
 /// Runs in every frame (including Gmail's email iframe). It turns off-origin
 /// link clicks into a sentinel navigation, which the native policy opens in the
 /// default browser. This also covers services that use `window.open` or swallow
@@ -1229,6 +1236,7 @@ impl WebviewManager {
             .focused(false)
             .accept_first_mouse(true)
             .background_throttling(throttling)
+            .initialization_script(REMOTE_WEBVIEW_MARKER)
             .initialization_script(unread_observer_script(service))
             .initialization_script(MEDIA_OBSERVER_SCRIPT)
             .initialization_script(spellcheck_script(service.spellcheck_enabled))
@@ -1308,6 +1316,7 @@ impl WebviewManager {
                 tauri::WebviewUrl::External(auth_url),
             )
             .window_features(features)
+            .initialization_script(REMOTE_WEBVIEW_MARKER)
             .title("Sign in")
             .on_navigation(move |target| {
                 let host = target.host_str().unwrap_or("");

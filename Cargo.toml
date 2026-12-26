@@ -3,7 +3,7 @@ members = ["src-tauri"]
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "MIT"
 authors = ["Kestrel contributors"]
@@ -14,3 +14,8 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+[patch.crates-io]
+# Local one-patch fork: hides Tauri's injected globals and IPC from remote
+# service webviews marked with REMOTE_WEBVIEW_MARKER. See vendor/README.md.
+tauri-runtime-wry = { path = "vendor/tauri-runtime-wry" }

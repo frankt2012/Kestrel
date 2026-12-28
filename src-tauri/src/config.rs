@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use url::Url;
 use uuid::Uuid;
 
-pub const CONFIG_VERSION: u32 = 4;
+pub const CONFIG_VERSION: u32 = 5;
 
 fn default_true() -> bool {
     true
@@ -125,7 +125,8 @@ pub struct Service {
     #[serde(default)]
     pub muted: bool,
     /// Show a dot when a title reports dot-only unread activity. Off by default
-    /// because some services leave a dot in the title indefinitely.
+    /// except for new Discord services, where it is enabled automatically;
+    /// some other services leave a dot in the title indefinitely.
     #[serde(default)]
     pub show_dot_badge: bool,
     #[serde(default)]
@@ -624,6 +625,7 @@ pub fn validate_service(
         .map(|service| service.profile_id.clone())
         .filter(|profile| Uuid::parse_str(profile).is_ok())
         .unwrap_or_else(|| Uuid::new_v4().to_string());
+    let show_dot_badge = input.show_dot_badge || (existing.is_none() && is_discord_url(&url));
 
     Ok(Service {
         id: existing
@@ -636,7 +638,7 @@ pub fn validate_service(
         profile_id,
         muted: input.muted,
         workspace_id: input.workspace_id.clone(),
-        show_dot_badge: input.show_dot_badge,
+        show_dot_badge,
         icon_mode: existing
             .map(|service| service.icon_mode)
             .unwrap_or_default(),
@@ -717,7 +719,20 @@ pub fn sanitize_user_agent(raw: &str) -> String {
         .to_string()
 }
 
+fn is_discord_url(raw: &str) -> bool {
+    Url::parse(raw)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_ascii_lowercase))
+        .is_some_and(|host| {
+            host == "discord.com"
+                || host.ends_with(".discord.com")
+                || host == "discordapp.com"
+                || host.ends_with(".discordapp.com")
+        })
+}
+
 fn normalize(config: &mut Config) {
+    let previous_version = config.version;
     config.version = CONFIG_VERSION;
 
     if !config.ui.sidebar_width.is_finite() {
@@ -774,6 +789,13 @@ fn normalize(config: &mut Config) {
 
         if Uuid::parse_str(&service.profile_id).is_err() {
             service.profile_id = Uuid::new_v4().to_string();
+        }
+
+        // Discord commonly reports dot-only unread state in its title. Turn
+        // the dot badge on once when upgrading older configs so its Dock/tray
+        // indicator works out of the box; users can still disable it per service.
+        if previous_version < 5 && is_discord_url(&service.url) {
+            service.show_dot_badge = true;
         }
 
         service.name = service.name.trim().to_string();
@@ -929,6 +951,33 @@ mod tests {
             config.active_service_id.as_deref(),
             Some(config.services[0].id.as_str())
         );
+    }
+
+    #[test]
+    fn enables_dot_badge_for_existing_discord_services_on_upgrade() {
+        let raw = r#"{
+          "version": 4,
+          "workspaces": [
+            { "id": "11111111-1111-4111-8111-111111111111", "name": "Main" }
+          ],
+          "activeWorkspaceId": "11111111-1111-4111-8111-111111111111",
+          "services": [
+            { "id": "8ae4c2a0-1f0a-4a9e-9d1d-3c0f5a5e1b11", "name": "Discord",
+              "profileId": "8ae4c2a0-1f0a-4a9e-9d1d-3c0f5a5e1b12",
+              "url": "https://discord.com/app",
+              "workspaceId": "11111111-1111-4111-8111-111111111111" },
+            { "id": "8ae4c2a0-1f0a-4a9e-9d1d-3c0f5a5e1b21", "name": "Gmail",
+              "profileId": "8ae4c2a0-1f0a-4a9e-9d1d-3c0f5a5e1b22",
+              "url": "https://mail.google.com/",
+              "workspaceId": "11111111-1111-4111-8111-111111111111" }
+          ]
+        }"#;
+        let mut config: Config = serde_json::from_str(raw).expect("v4 config should deserialize");
+        normalize(&mut config);
+
+        assert_eq!(config.version, CONFIG_VERSION);
+        assert!(config.services[0].show_dot_badge);
+        assert!(!config.services[1].show_dot_badge);
     }
 
     #[test]

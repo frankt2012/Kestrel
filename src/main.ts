@@ -500,9 +500,6 @@ function visibleServices(): Service[] {
 }
 
 function unreadBadgeMarkup(serviceId: string): string {
-  // The active service is being viewed; do not badge its own icon. Other
-  // services and the Dock still surface unread state.
-  if (serviceId === state.activeServiceId) return "";
   const unread = state.unread[serviceId];
   if (!unread || (!unread.count && !unread.dot)) return "";
   if (unread.count === 0 && unread.dot) {

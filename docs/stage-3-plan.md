@@ -502,15 +502,19 @@ loaded; quick switch opens/wakes in under a second (from cache/profile).
   page), so no white orphan window remains. Unrelated popups still go to the
   system browser. A per-service `openLinksExternally`
   toggle preserves embedded flows if needed.
-- The active service's own sidebar badge and its contribution to the Dock badge
-  are suppressed while the window is focused; switching away restores them.
+- The active service keeps its sidebar badge, and all non-muted services
+  (including the focused active service) contribute to the Dock and tray
+  badges. Native notification banners remain suppressed for the active service
+  while the window is focused.
 - An optional full-bleed mode hides Kestrel's own top bar and expands the
   service view under the traffic lights; the macOS menu bar is unaffected and
   the window remains draggable from the sidebar's top strip.
-- Dot-only title badges are opt-in per service (`showDotBadge`, default off).
-  Some services keep a leading dot in the title after everything is read;
-  numeric counts remain the reliable badge source, and native notifications do
-  not depend on the dot-badge display setting.
+- Dot-only title badges are opt-in per service (`showDotBadge`, default off),
+  except new Discord services where they are enabled automatically; upgrading
+  older configs enables it once for existing Discord services. Some other
+  services keep a leading dot in the title after everything is read; numeric
+  counts remain the reliable badge source, and native notifications do not
+  depend on the dot-badge display setting.
 
 **Additional catalog:** the Add Service dialog now exposes a searchable
 quick-add catalog generated from Ferdium's 441 MIT-licensed recipes. Entries

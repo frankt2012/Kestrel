@@ -33,7 +33,7 @@ It requires **macOS 14 Sonoma or newer**.
    ```
 3. Click **+** and pick from 436 service presets — or paste any URL.
 
-> Kestrel 0.2.1 is ad-hoc signed. A Developer ID-signed and notarized build is
+> Kestrel 0.2.2 is ad-hoc signed. A Developer ID-signed and notarized build is
 > planned. Auto-updates use a separate minisign key and are verified before
 > installation.
 
@@ -689,12 +689,12 @@ Recognized title shapes include:
 | `* Slack` / `• Discord` | dot badge |
 | `Kestrel Probe` | no badge |
 
-The badge is drawn on the service icon. Counts over 99 render as `99+`. The
-**active** service's own sidebar icon is not badged, and its contribution to
-the Dock badge is suppressed while the window is focused; switch away to see
-any remaining unread state. Muted services are excluded from the Dock total; if the total is
-zero but a non-muted service has a dot, the Dock shows a bullet. Turn Dock
-aggregation off in Settings.
+The badge is drawn on the service icon, including the **active** service.
+Counts over 99 render as `99+`. All non-muted services contribute to the Dock
+and tray badges even while Kestrel is focused; native notification banners
+still stay quiet for the active service while focused. Muted services are
+excluded from the Dock total; if the total is zero but a non-muted service has
+a dot, the Dock shows a bullet. Turn Dock aggregation off in Settings.
 
 Badges depend on the site putting unread state in the title. For sites that
 don't, open the service editor and expand **Custom unread badge**:
@@ -706,10 +706,11 @@ don't, open the service editor and expand **Custom unread badge**:
   that service page and has no Tauri IPC or app-state access.
 
 Changing either field reloads the service so the new initializer applies.
-Dot-only title badges are **off by default** because services such as Discord
-can leave a leading `•` in the title indefinitely; turn on **Show a dot for
-dot-only title activity** in the badge section if a service's dot is meaningful.
-Numeric counts are always shown. Sleeping services keep their last badge until
+Dot-only title badges are **off by default** for most services because some
+services can leave a leading `•` in the title indefinitely. They are enabled
+automatically for new Discord services (and once for existing Discord services
+when upgrading to 0.2.2); toggle **Show a dot for dot-only title activity** in
+the badge section per service. Numeric counts are always shown. Sleeping services keep their last badge until
 they are woken. Loaded Live and Periodic services update badges in the
 background; notifications use the same poll so no extra wake-ups are introduced.
 
@@ -795,7 +796,7 @@ The config file is created on first launch at:
 
 ```json
 {
-  "version": 3,
+  "version": 5,
   "services": [
     {
       "id": "1b0f0c3e-6d6a-4a8d-9b0a-2f2a3c4d5e6f",
@@ -850,8 +851,10 @@ The config file is created on first launch at:
 - `fullBleed` hides Kestrel's own top bar and lets the active service view fill
   the title-bar area. It does not hide the macOS system menu bar.
 - `showDotBadge` enables a dot-only badge when the page title reports activity
-  without a count. It is off by default because some services leave a dot in
-  the title after the user has read everything.
+  without a count. It is off by default except for new Discord services, where
+  it is enabled automatically; existing Discord services are migrated once
+  when upgrading from config version 4. Some other services leave a dot in the
+  title after the user has read everything, so enable it only where meaningful.
 - `openLinksExternally` sends off-origin navigations to the default browser and
   unwraps Google/Gmail redirect URLs. Changing it reloads the service so the new
   navigation policy applies.
@@ -862,11 +865,12 @@ The config file is created on first launch at:
   earlier than the start means an overnight window.
 - `lastUrl` is updated from page-load events and persisted at most every few
   seconds by the governor.
-- Existing version-1 and version-2 configs load with `muted: false`,
+- Existing configs load with defaults for newly added fields (`muted: false`,
   `iconMode: "auto"`, `notificationPolicy: "manual"`, `hibernateEnabled: true`,
   `keepLoaded: false`, `hideToolbar: false`, empty badge fields, empty recents,
-  DND off, and default settings. Legacy `idleMinutes` migrates to
-  `idleSeconds`.
+  DND off, and default settings). Legacy `idleMinutes` migrates to
+  `idleSeconds`, and upgrading to version 5 enables `showDotBadge` once for
+  existing Discord services.
 - Values are clamped on load: idle 10–3600 s, cap 0–8, periodic interval
   60–3600 s, periodic window 10–120 s.
 - Writes are atomic (`config.json.tmp` → rename).
@@ -1119,9 +1123,11 @@ hidden; Manual services only while loaded/active. The first banner may prompt
 for notification permission.
 
 **The Dock badge is wrong or missing**
-Check **Show unread count on Dock** in Settings. Muted services are excluded
-from the Dock total; unmute them from the right-click menu. Dot-only activity
-uses a bullet rather than a number.
+Check **Show unread count on Dock** in Settings. All non-muted services
+contribute while Kestrel is focused too; muted services are excluded from the
+Dock total, so unmute them from the right-click menu. Dot-only activity uses a
+bullet rather than a number, and requires **Show a dot for dot-only title
+activity** for that service (enabled by default for Discord).
 
 **Where is my data?**
 Config: `~/Library/Application Support/com.kestrel.desktop/config.json`.
@@ -1164,12 +1170,14 @@ fallback only if Safari is also rejected. See the Google section above.
 - **Stage 3.3:** workspaces with previous-workspace hibernation, recipes-lite
   custom CSS/JS, zoom, spellcheck, proxy field, downloads, per-service data
   clear, an offline/retry overlay, a menu-bar tray, and packaging docs.
-- **Current build (0.2.1):** Stages 1, 2, 3.1, 3.2, and 3.3 are implemented,
+- **Current build (0.2.2):** Stages 1, 2, 3.1, 3.2, and 3.3 are implemented,
   plus launch-at-login, global DND, config export/import, diagnostics, signed
   auto-updates, and the 0.2.0 polish: navigation gestures, the Downloads panel,
   right-click downloads, service crash recovery, drag-reordered workspaces and
   sidebar rows, command-palette actions, and rolling config backups, plus the
-  0.2.1 remote-service hardening and Proton sign-in fix.
+  0.2.1 remote-service hardening and Proton sign-in fix, and the 0.2.2 badge
+  consistency changes (active-service totals, persisted sidebar badges, and
+  default Discord dot badges).
 - **Next:** Developer ID notarization, a strict production CSP, app lock /
   Touch ID, and **Windows and Linux ports**. The cross-platform work will
   replace WKWebView with a portable webview layer while keeping the same shell,

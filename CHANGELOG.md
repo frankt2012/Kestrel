@@ -3,6 +3,20 @@
 All notable changes to Kestrel are documented here. Kestrel follows semantic
 versioning.
 
+## 0.2.2 — 2026-12-28
+
+- **Unread badges now count the active service consistently.** The focused
+  service's contribution is no longer dropped from the Dock and tray badges,
+  and its sidebar icon keeps showing its unread count or dot. Native
+  notification banners still stay quiet for the already-visible active
+  service.
+- **Discord dot-only badges work out of the box.** New Discord services enable
+  `showDotBadge` automatically, and existing Discord services are migrated
+  once (config version 5) so titles such as `• Discord` surface in the Dock,
+  tray, sidebar, and Quick Switch. The per-service toggle still turns this off.
+- Added unit tests for unread aggregation (including active, muted, dot-only,
+  and all-read cases) and the Discord config migration.
+
 ## 0.2.1 — 2026-12-25
 
 - **Proton Mail sign-in fix and remote-service hardening.** Service webviews

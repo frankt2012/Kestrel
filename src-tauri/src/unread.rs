@@ -1,3 +1,4 @@
+use crate::config::Service;
 use crate::webviews::Unread;
 use crate::{notifications, AppState, MAIN_WEBVIEW, MAIN_WINDOW};
 use serde::Serialize;
@@ -106,31 +107,26 @@ fn parse_state(result: &str) -> Option<(Option<Unread>, bool)> {
     ))
 }
 
-/// Total unread count and dot-only activity across non-muted services. The
-/// focused active service is excluded, matching the Dock and tray badges.
+/// Total unread count and dot-only activity across non-muted services,
+/// including the active service even while the window is focused.
 pub fn unread_summary(app: &AppHandle) -> (u32, bool) {
-    let (services, active_id) = {
+    let services = {
         let state = app.state::<AppState>();
         let store = state.store.lock().unwrap();
-        let config = store.config();
-        (config.services.clone(), config.active_service_id.clone())
+        store.config().services.clone()
     };
-    let focused = app
-        .get_window(MAIN_WINDOW)
-        .map(|window| window.is_focused().unwrap_or(false))
-        .unwrap_or(false);
     let unread = {
         let state = app.state::<AppState>();
         state.webviews.unread_map()
     };
+    summarize_unread(&services, &unread)
+}
 
+fn summarize_unread(services: &[Service], unread: &HashMap<String, Unread>) -> (u32, bool) {
     let mut total: u32 = 0;
     let mut any_dot = false;
-    for service in &services {
+    for service in services {
         if service.muted {
-            continue;
-        }
-        if focused && active_id.as_deref() == Some(service.id.as_str()) {
             continue;
         }
         if let Some(state) = unread.get(&service.id) {
@@ -302,3 +298,89 @@ fn clear_badge_label(window: &tauri::Window) {
 
 #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 fn clear_badge_label(_window: &tauri::Window) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn service(id: &str) -> Service {
+        Service {
+            id: id.to_string(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn unread_summary_includes_active_and_aggregates_counts() {
+        let mut gmail = service("gmail");
+        gmail.show_dot_badge = false;
+        let mut discord = service("discord");
+        discord.show_dot_badge = true;
+        let services = vec![gmail, discord];
+        let unread = HashMap::from([
+            (
+                "gmail".to_string(),
+                Unread {
+                    count: 2,
+                    dot: false,
+                },
+            ),
+            (
+                "discord".to_string(),
+                Unread {
+                    count: 0,
+                    dot: true,
+                },
+            ),
+        ]);
+
+        assert_eq!(summarize_unread(&services, &unread), (2, true));
+    }
+
+    #[test]
+    fn unread_summary_excludes_muted_services_from_count_and_dot() {
+        let mut muted = service("muted");
+        muted.muted = true;
+        muted.show_dot_badge = true;
+        let services = vec![muted];
+        let unread = HashMap::from([(
+            "muted".to_string(),
+            Unread {
+                count: 5,
+                dot: true,
+            },
+        )]);
+
+        assert_eq!(summarize_unread(&services, &unread), (0, false));
+    }
+
+    #[test]
+    fn unread_summary_honors_per_service_dot_badge_setting() {
+        let mut discord = service("discord");
+        discord.show_dot_badge = false;
+        let services = vec![discord];
+        let unread = HashMap::from([(
+            "discord".to_string(),
+            Unread {
+                count: 0,
+                dot: true,
+            },
+        )]);
+
+        assert_eq!(summarize_unread(&services, &unread), (0, false));
+    }
+
+    #[test]
+    fn unread_summary_clears_when_everything_is_read() {
+        let services = vec![service("gmail")];
+        let unread = HashMap::from([(
+            "gmail".to_string(),
+            Unread {
+                count: 0,
+                dot: false,
+            },
+        )]);
+
+        assert_eq!(summarize_unread(&services, &unread), (0, false));
+    }
+}
